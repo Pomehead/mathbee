@@ -1,0 +1,161 @@
+/*
+ * Ranked ladder: Iron → Bronze → Silver → Gold → Platinum → Diamond (each with divisions 1-3),
+ * then Savvy → Whiz → Genius → Ascendant (single ranks).
+ *
+ * Rank points (RP) = the points you score in ranked runs: Adaptive difficulty in Time Attack,
+ * Blitz and Survival, your official Daily Challenge run, and Weak Spots. Fixed difficulties and
+ * Zen are practice, so the ladder can't be farmed on easy questions. RP never go down.
+ *
+ * Thresholds were calibrated by simulating players of different skill through the real scoring
+ * engine with a routine of about 3-4 ranked minutes a day (2× Time Attack 60s + Daily):
+ *   average player: Gold 1 in ~10 days, Diamond 1 in ~6 weeks, Ascendant in ~10 months
+ *   elite player:   Gold 1 in ~3 days,  Diamond 1 in ~2.5 weeks, Ascendant in ~5 months
+ * Early steps are small for quick first wins; later steps grow ~20-25% each (goal gradient).
+ */
+(function () {
+  'use strict';
+
+  const TIERS = [
+    { id: 'iron', name: 'Iron', c1: '#9aa0a6', c2: '#4f545a', ink: '#fff', divisions: 3 },
+    { id: 'bronze', name: 'Bronze', c1: '#e09b5f', c2: '#8a4b1c', ink: '#fff', divisions: 3 },
+    { id: 'silver', name: 'Silver', c1: '#eef2f6', c2: '#8d99a6', ink: '#2b3440', divisions: 3 },
+    { id: 'gold', name: 'Gold', c1: '#ffe27a', c2: '#c48a00', ink: '#3d2a00', divisions: 3 },
+    { id: 'platinum', name: 'Platinum', c1: '#8ff0e2', c2: '#1d8f80', ink: '#063b35', divisions: 3 },
+    { id: 'diamond', name: 'Diamond', c1: '#b9d0ff', c2: '#3a5fd9', ink: '#fff', divisions: 3 },
+    { id: 'savvy', name: 'Savvy', c1: '#d6b8ff', c2: '#6b2fd6', ink: '#fff', divisions: 1, glyph: '✦' },
+    { id: 'whiz', name: 'Whiz', c1: '#ffb3d9', c2: '#c2186b', ink: '#fff', divisions: 1, glyph: '⚡' },
+    { id: 'genius', name: 'Genius', c1: '#ffc58a', c2: '#d4450c', ink: '#fff', divisions: 1, glyph: '✺' },
+    { id: 'ascendant', name: 'Ascendant', c1: '#fff6b0', c2: '#e2289f', ink: '#4a0a36', divisions: 1, glyph: '♛' },
+  ];
+
+  // Minimum RP for each rank, in ladder order (22 ranks).
+  const THRESHOLDS = [
+    0, 600, 2300,                // Iron 1-3
+    4800, 8800, 13800,           // Bronze 1-3
+    20000, 27500, 36500,         // Silver 1-3
+    47500, 60000, 75000,         // Gold 1-3
+    94000, 116000, 142000,       // Platinum 1-3
+    173000, 210000, 255000,      // Diamond 1-3
+    340000,                      // Savvy
+    500000,                      // Whiz
+    750000,                      // Genius
+    1100000,                     // Ascendant
+  ];
+
+  const ROMAN = ['', 'I', 'II', 'III'];
+  const RANKS = [];
+  TIERS.forEach((tier) => {
+    for (let d = 1; d <= tier.divisions; d++) {
+      const index = RANKS.length;
+      RANKS.push({
+        index,
+        tier,
+        division: tier.divisions > 1 ? d : null,
+        name: tier.divisions > 1 ? tier.name + ' ' + d : tier.name,
+        min: THRESHOLDS[index],
+      });
+    }
+  });
+  if (RANKS.length !== THRESHOLDS.length) throw new Error('[MathBee] rank thresholds and ranks are out of sync');
+
+  // Operations-variety bonus on RP (interleaving different operations builds more durable skill;
+  // Rohrer & Taylor 2007). Index = number of selected operations; it tops out at 4.
+  const COUNT_MULT = [1, 1, 1.05, 1.10, 1.15];
+  const DEFAULT_OP_BONUS = 0.05;
+
+  let gradientId = 0;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const rank = MB.rank = {
+    TIERS,
+    RANKS,
+
+    points() { return MB.store.data.profile.rankPoints || 0; },
+
+    /** Everything about the rank for an RP total. */
+    info(rp) {
+      let i = 0;
+      while (i + 1 < RANKS.length && rp >= RANKS[i + 1].min) i++;
+      const cur = RANKS[i];
+      const next = RANKS[i + 1] || null;
+      return {
+        rank: cur,
+        next,
+        rp,
+        into: rp - cur.min,
+        span: next ? next.min - cur.min : 0,
+        toNext: next ? next.min - rp : 0,
+        fraction: next ? (rp - cur.min) / (next.min - cur.min) : 1,
+        isMax: !next,
+      };
+    },
+
+    /**
+     * RP multiplier for a set of selected operations:
+     *   1 op ×1.00 · 2 ops ×1.05 · 3 ops ×1.10 · 4 ops ×1.15 (max base)
+     *   5+ ops: ×1.15 × (1 + the rpBonus of every operation beyond the four easiest).
+     *   All 8 current operations give ×1.15 × 1.22 ≈ ×1.40.
+     */
+    opsMultiplier(ops) {
+      const list = (ops || []).filter((id) => MB.operations.has(id));
+      const count = list.length;
+      const base = COUNT_MULT[Math.min(Math.max(count, 1), 4)];
+      let extra = 0;
+      if (count > 4) {
+        const bonuses = list.map((id) => {
+          const b = MB.operations.get(id).rpBonus;
+          return b === undefined ? DEFAULT_OP_BONUS : b;
+        }).sort((a, b) => a - b);
+        extra = bonuses.slice(4).reduce((t, b) => t + b, 0);
+      }
+      return { mult: base * (1 + extra), base, extra, count };
+    },
+
+    /** Rank points a finished run earns. Unranked runs earn 0. */
+    rpFor(r) {
+      if (!r.ranked || !r.score) return { rp: 0, mult: 1, count: 0 };
+      const mode = MB.modes.get(r.modeId);
+      const choosesOps = mode && mode.options && mode.options.indexOf('ops') >= 0;
+      const m = choosesOps ? rank.opsMultiplier(r.setup && r.setup.ops) : { mult: 1, count: 0 };
+      return { rp: Math.round(r.score * m.mult), mult: m.mult, count: m.count };
+    },
+
+    /** Add RP to the profile. Returns before/after info and whether a promotion happened. */
+    add(amount) {
+      const p = MB.store.data.profile;
+      const gained = Math.max(0, Math.round(amount || 0));
+      const before = rank.info(p.rankPoints || 0);
+      p.rankPoints = (p.rankPoints || 0) + gained;
+      const after = rank.info(p.rankPoints);
+      return {
+        gained,
+        before,
+        after,
+        promoted: after.rank.index > before.rank.index,
+        tierUp: after.rank.tier !== before.rank.tier,
+      };
+    },
+
+    /** Hexagonal SVG emblem in the tier's colours, with the division numeral or apex glyph. */
+    emblem(r, size) {
+      size = size || 40;
+      const id = 'rk' + (++gradientId);
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('width', size);
+      svg.setAttribute('height', size);
+      svg.setAttribute('class', 'rank-emblem tier-' + r.tier.id);
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', r.name);
+      const label = r.division ? ROMAN[r.division] : r.tier.glyph;
+      svg.innerHTML =
+        '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + r.tier.c1 + '"/><stop offset="1" stop-color="' + r.tier.c2 + '"/></linearGradient></defs>' +
+        '<polygon points="32,2 58,17 58,47 32,62 6,47 6,17" fill="url(#' + id + ')" stroke="' + r.tier.c2 + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, system-ui, sans-serif" ' +
+        'font-weight="800" font-size="' + (r.division ? (r.division === 3 ? 17 : 20) : 24) + '" fill="' + r.tier.ink + '">' + label + '</text>';
+      return svg;
+    },
+  };
+})();
