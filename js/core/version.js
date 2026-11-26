@@ -4,12 +4,13 @@
  */
 (function () {
   'use strict';
-  MB.VERSION = '1.2.0';
-  MB.RELEASE_DATE = '2026-11-23';
+  MB.VERSION = '1.3.0';
+  MB.RELEASE_DATE = '2026-11-26';
   MB.WHATS_NEW = [
-    'New mode, Quick Pick: a problem with two answers. Pick the right one, fast.',
-    'New mode, Flip Pick: an answer with two problems. Pick the one that makes it.',
-    'Variety bonus on rank points: 2 operations ×1.05, 3 ×1.10, 4 ×1.15, and up to about ×1.40 with all 8.',
-    'Back up and restore your progress from Settings. MathBee is also available as a website that works offline.',
+    'Online leaderboard: top 10 all-time and this week. Join with a username (or stay "No name") from 🏆 Leaderboard.',
+    'Reach the all-time top 3 to become the 👑 Queen Bee, 💎 Royal Bee or 🎩 Aristo Bee.',
+    'Online / Offline switch in Settings. Offline sends nothing; MathBee still works fully without internet.',
+    'Transfer / Load progress: move progress phone ↔ PC with a QR code, or use a protected backup file.',
+    'Your progress is now sealed and encrypted for transfers, so it can\'t be edited. All your existing progress was kept.',
   ];
 })();

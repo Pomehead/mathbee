@@ -34,15 +34,25 @@
     const sr = MB.streak.refresh(d.streak, today);
     MB.store.save();
 
-    MB.router.go('home');
+    // Opened from a "receive progress" QR code scanned with a phone camera app.
+    const rx = /[#&]rx=([^&]+)/.exec(location.hash);
+    if (rx) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// */ }
+      MB.router.go('transfer', { tab: 'qr', rx: rx[1] });
+    } else {
+      MB.router.go('home');
+    }
 
-    if (!d.lastSeenVersion) MB.app.welcome();
+    if (rx) { /* transfer screen shows its own prompt */ }
+    else if (!d.lastSeenVersion) MB.app.welcome();
     else if (d.lastSeenVersion !== MB.VERSION) MB.app.whatsNew();
     d.lastSeenVersion = MB.VERSION;
     MB.store.save();
 
     if (sr.usedFreezes) MB.ui.toast('A streak freeze covered ' + sr.usedFreezes + ' missed day' + (sr.usedFreezes > 1 ? 's' : '') + '. Your streak is safe!', { icon: '❄️', ms: 5000 });
     else if (sr.broke) MB.ui.toast('Your ' + sr.lost + '-day streak ended. Start a new one today!', { icon: '🌱', ms: 5000 });
+    if (MB.store.integrity === 'unreadable') MB.ui.toast('Your saved progress could not be read. A copy was kept; please contact the developer.', { icon: '⚠️', ms: 8000 });
+    MB.online.init();
     if (!MB.store.available) MB.ui.toast('Storage is blocked, so progress will not be saved.', { icon: '⚠️', ms: 6000 });
   }
 

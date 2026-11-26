@@ -21,6 +21,8 @@
       h('div', { class: 'brand' },
         h('img', { src: 'assets/logo-placeholder.svg', alt: '', width: 40, height: 40, class: 'logo' }),
         h('h1', { class: 'wordmark' }, 'MathBee')),
+      h('div', { class: 'top-right' },
+      titleChip(),
       h('button', {
         type: 'button', class: 'rank-chip', 'aria-label': 'Rank ' + ri.rank.name + ', ' + sub + '. Open ladder.',
         onclick: () => MB.router.go('stats', { focus: 'rank' }),
@@ -29,7 +31,21 @@
       h('span', { class: 'rank-chip-text' },
         h('span', { class: 'rank-name' }, ri.rank.name),
         h('span', { class: 'xpbar', 'aria-hidden': 'true' }, h('span', { class: 'xpbar-fill rank-fill', style: { transform: 'scaleX(' + ri.fraction + ')' } })),
-        h('span', { class: 'rank-sub' }, sub))));
+        h('span', { class: 'rank-sub' }, sub)))));
+  }
+
+  /** Queen / Royal / Aristo Bee badge for all-time top 3, with the player's name. */
+  function titleChip() {
+    const t = MB.titles.mine();
+    if (!t) return null;
+    const name = MB.online.displayName(MB.store.data.profile.username);
+    return h('button', {
+      type: 'button', class: 'title-chip ' + t.cls, title: '#' + t.pos + ' on the all-time leaderboard',
+      'aria-label': t.name + ', number ' + t.pos + ' on the all-time leaderboard. Open leaderboard.',
+      onclick: () => MB.router.go('leaderboard'),
+    },
+    MB.titles.badge(t.pos, 40),
+    h('span', { class: 'title-text' }, h('span', { class: 'title-name' }, t.name), h('span', { class: 'title-sub' }, '#' + t.pos + ' · ' + name)));
   }
 
   function dailyCard() {
@@ -88,6 +104,8 @@
     return h('footer', { class: 'foot' },
       h('nav', { class: 'foot-nav' },
         h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.router.go('stats') }, '📊 Stats'),
+        MB.online.configured() ? h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.router.go('leaderboard') },
+          '🏆 Leaderboard', MB.store.data.online.seenBoard ? null : h('span', { class: 'badge' }, 'New')) : null,
         h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.router.go('settings') }, '⚙️ Settings'),
         h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.app.whatsNew() }, '✨ What\'s new')),
       h('span', { class: 'tiny muted' }, 'v' + MB.VERSION));
@@ -96,7 +114,10 @@
   MB.screens.register({
     id: 'home',
     render(root) {
-      root.append(header(), dailyCard(), quickPlay(), h('h2', { class: 'section-title' }, 'Game modes'), modeGrid(), footer());
+      let hdr = header();
+      root.append(hdr, dailyCard(), quickPlay(), h('h2', { class: 'section-title' }, 'Game modes'), modeGrid(), footer());
+      // A sync on start-up may land after the first paint: refresh the header (title can change).
+      return MB.bus.on('online:update', () => { const next = header(); hdr.replaceWith(next); hdr = next; });
     },
     onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -109,6 +130,8 @@
         if (m) { e.preventDefault(); MB.app.openMode(m.id); }
       } else if (e.key === 's' || e.key === 'S') {
         MB.router.go('stats');
+      } else if ((e.key === 'l' || e.key === 'L') && MB.online.configured()) {
+        MB.router.go('leaderboard');
       }
     },
   });

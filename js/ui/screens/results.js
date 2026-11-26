@@ -67,6 +67,35 @@
     return panel;
   }
 
+  /** Leaderboard status for this run: syncing → position, or "will sync later". */
+  function onlineLine(r) {
+    if (!MB.online.configured()) return null;
+    const d = MB.store.data;
+    const link = (text) => h('button', { type: 'button', class: 'linklike', onclick: () => MB.router.go('leaderboard') }, text);
+    if (!d.online.enabled) return null; // offline mode: stay quiet
+    if (!d.online.joined) return h('p', { class: 'online-line muted' }, '🏆 ', link('Join the online leaderboard →'));
+    if (d.profile.flagged) return h('p', { class: 'online-line muted' }, '🔒 ' + MB.online.blocker());
+    if (!r.onlineSync) return null;
+    const el = h('p', { class: 'online-line muted' }, '🔄 Syncing with the leaderboard…');
+    r.onlineSync.then((res) => {
+      if (res && res.me) {
+        const m = res.me;
+        const t = MB.titles.forPosition(m.allTimePos);
+        el.replaceChildren(t ? MB.titles.badge(m.allTimePos, 28) : '🏆 ', ' ', h('strong', null, '#' + m.allTimePos + ' all-time'),
+          t ? ' · ' + t.name : '', m.weeklyPos ? ' · #' + m.weeklyPos + ' this week' : '', ' · ', link('View leaderboard'));
+        el.classList.remove('muted');
+        const prev = res.prevMe && res.prevMe.allTimePos;
+        if (t && (!prev || prev > 3 || prev > m.allTimePos)) {
+          MB.ui.toast('You are now the ' + t.name + '! (#' + m.allTimePos + ' all-time)', { icon: t.hat, ms: 5000 });
+          MB.audio.fanfare();
+        }
+      } else {
+        el.replaceChildren('🟠 Saved offline. Your score will sync automatically later. ', link('Leaderboard'));
+      }
+    });
+    return el;
+  }
+
   function tile(label, value, sub) {
     return h('div', { class: 'tile' }, h('span', { class: 'tile-val' }, value), h('span', { class: 'tile-label' }, label), sub ? h('span', { class: 'tile-sub' }, sub) : null);
   }
@@ -116,7 +145,7 @@
         mode.options && mode.options.length ? h('button', { type: 'button', class: 'btn', onclick: () => MB.router.go('setup', { modeId: params.modeId }) }, 'Change setup') : null,
         h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.router.go('home') }, 'Home ', MB.ui.kbd('Esc')));
 
-      root.append(h('div', { class: 'screen-head' }, h('h2', { class: 'mode-heading' }, (mode.icon || '') + ' ' + mode.name)), hero, rankPanel(r), tiles, goal, actions, ach, missList);
+      root.append(h('div', { class: 'screen-head' }, h('h2', { class: 'mode-heading' }, (mode.icon || '') + ' ' + mode.name)), hero, rankPanel(r), onlineLine(r), tiles, goal, actions, ach, missList);
 
       animate(hero.querySelector('.primary-val'), [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
       if (r.isPB || (r.rankInfo && r.rankInfo.promoted) || (r.newAchievements && r.newAchievements.length)) setTimeout(() => MB.audio.fanfare(), 150);

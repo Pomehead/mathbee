@@ -8,6 +8,42 @@ When releasing: bump `MB.VERSION`, `MB.RELEASE_DATE` and `MB.WHATS_NEW` in `js/c
 
 ---
 
+## [1.3.0] - 2026-11-26
+
+### Added
+- **Online leaderboard:**
+  - Top 10 **All-time** (total rank points) and **This week** (rank points gained since Monday 00:00 UTC), with rank badges and positions.
+  - Your own row is highlighted, or pinned below the top 10 if you're outside it.
+  - Players without a username appear as "No name".
+- **Top-3 titles:** the all-time #1 is the **Queen Bee** 👑, #2 the **Royal Bee** 💎 and #3 the **Aristo Bee** 🎩.
+  - Each title has a cute bee badge, shown on the home screen next to your rank (with your username), on the leaderboard, and on the results screen with a celebration when you earn one.
+  - The badges are emoji placeholders, swappable for custom art in `js/ui/titles.js`.
+- **Player identity:** each player gets a random player ID and a secret key, which proves submissions are theirs. The username is optional and editable in Settings.
+- **Score sync after every game,** with fail-safes:
+  - 6-second timeout, and it never blocks play.
+  - The last board is cached and shown offline with "last updated".
+  - Automatic retry on the next game, on app start, and when the connection comes back.
+  - The results screen shows your new position.
+- **Online / Offline switch** (Settings → Profile & online).
+  - Online features stay **off until a player joins**. In offline mode nothing is sent.
+  - `MB.CONFIG.apiBase = ''` switches online features off for everyone.
+- **Transfer / Load progress** (Settings):
+  - **File:** export a protected `.mathbee` backup, or load one. Old `.json` backups still load.
+  - **QR, Transfer from this device:** Show QR (animated, works offline), or Scan QR (other device shows a code; via internet).
+  - **QR, Transfer to this device:** Scan QR (animated, works offline), or Show QR (for a device without a camera, such as a PC; via internet). A phone's camera app can open that code directly.
+- **Server** (`server/`): Cloudflare Worker + D1. It provides registration with a hashed secret key, RP plausibility caps, rate limits, both top-10 boards, and a single-use encrypted relay that expires after 10 minutes. A daily cron job cleans up.
+- Open-source QR libraries vendored in `js/vendor/`: qrcode-generator (MIT) and jsQR (Apache-2.0). They load only when the Transfer screen opens.
+
+### Changed
+- **Save format v3.** Existing progress is migrated automatically and nothing is removed.
+  - The pre-1.3 save is kept as a backup copy.
+  - An unreadable save is preserved instead of being overwritten.
+- **Integrity seal:** saves carry an HMAC seal. A save edited outside MathBee still plays, but can't join the leaderboard.
+- **Encryption:** backups and transfers use AES-GCM-256, so an edited file or code is rejected. Internet transfers are end-to-end encrypted: the key exists only inside the QR code.
+- Progress restored from an old unprotected `.json` backup can't join the leaderboard, because plain files can be edited.
+
+---
+
 ## [1.2.0] - 2026-11-23
 
 ### Added

@@ -5,66 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MathBee</title>
   <meta name="description" content="MathBee: a fast, motivating mental-math trainer.">
-  <link rel="icon" type="image/svg+xml" href="assets/logo-placeholder.svg?v=4a9aaeafab">
-  <link rel="stylesheet" href="css/main.css?v=4a9aaeafab">
+  <link rel="icon" type="image/svg+xml" href="assets/logo-placeholder.svg?v=4fa2ad236a">
+  <link rel="stylesheet" href="css/main.css?v=4fa2ad236a">
   <script>
     // Apply a saved light/dark theme before first paint to avoid a flash.
     try {
-      var s = JSON.parse(localStorage.getItem('mathbee.save') || '{}');
+      var s = JSON.parse(localStorage.getItem('mathbee.v3') || localStorage.getItem('mathbee.save') || '{}');
       var t = s.settings && s.settings.theme;
       if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
     } catch (e) {}
   </script>
 
   <!-- Core -->
-  <script defer src="js/core/mb.js?v=4a9aaeafab"></script>
-  <script defer src="js/core/version.js?v=4a9aaeafab"></script>
-  <script defer src="js/core/events.js?v=4a9aaeafab"></script>
-  <script defer src="js/core/rng.js?v=4a9aaeafab"></script>
-  <script defer src="js/core/time.js?v=4a9aaeafab"></script>
-  <script defer src="js/core/storage.js?v=4a9aaeafab"></script>
+  <script defer src="js/core/mb.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/version.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/events.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/rng.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/time.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/crypto-sync.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/config.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/storage.js?v=4fa2ad236a"></script>
+  <script defer src="js/core/secure.js?v=4fa2ad236a"></script>
 
   <!-- Engine -->
-  <script defer src="js/engine/scoring.js?v=4a9aaeafab"></script>
-  <script defer src="js/engine/adaptive.js?v=4a9aaeafab"></script>
-  <script defer src="js/engine/srs.js?v=4a9aaeafab"></script>
-  <script defer src="js/engine/question.js?v=4a9aaeafab"></script>
-  <script defer src="js/engine/session.js?v=4a9aaeafab"></script>
+  <script defer src="js/engine/scoring.js?v=4fa2ad236a"></script>
+  <script defer src="js/engine/adaptive.js?v=4fa2ad236a"></script>
+  <script defer src="js/engine/srs.js?v=4fa2ad236a"></script>
+  <script defer src="js/engine/question.js?v=4fa2ad236a"></script>
+  <script defer src="js/engine/session.js?v=4fa2ad236a"></script>
 
   <!-- Operations (plug-ins) -->
-  <script defer src="js/operations/basic.js?v=4a9aaeafab"></script>
-  <script defer src="js/operations/advanced.js?v=4a9aaeafab"></script>
+  <script defer src="js/operations/basic.js?v=4fa2ad236a"></script>
+  <script defer src="js/operations/advanced.js?v=4fa2ad236a"></script>
 
   <!-- Game modes (plug-ins): add a new mode file here -->
-  <script defer src="js/modes/common.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/timeAttack.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/blitz.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/survival.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/pick.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/zen.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/daily.js?v=4a9aaeafab"></script>
-  <script defer src="js/modes/review.js?v=4a9aaeafab"></script>
+  <script defer src="js/modes/common.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/timeAttack.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/blitz.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/survival.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/pick.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/zen.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/daily.js?v=4fa2ad236a"></script>
+  <script defer src="js/modes/review.js?v=4fa2ad236a"></script>
 
   <!-- Progress -->
-  <script defer src="js/progress/streak.js?v=4a9aaeafab"></script>
-  <script defer src="js/progress/rank.js?v=4a9aaeafab"></script>
-  <script defer src="js/progress/achievements.js?v=4a9aaeafab"></script>
-  <script defer src="js/progress/stats.js?v=4a9aaeafab"></script>
+  <script defer src="js/progress/streak.js?v=4fa2ad236a"></script>
+  <script defer src="js/progress/rank.js?v=4fa2ad236a"></script>
+  <script defer src="js/progress/achievements.js?v=4fa2ad236a"></script>
+  <script defer src="js/progress/stats.js?v=4fa2ad236a"></script>
+
+  <!-- Online (leaderboard, internet transfer relay); does nothing in offline mode -->
+  <script defer src="js/online/online.js?v=4fa2ad236a"></script>
 
   <!-- UI -->
-  <script defer src="js/ui/ui.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/audio.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/keypad.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/router.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/home.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/setup.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/play.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/results.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/stats.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/settings.js?v=4a9aaeafab"></script>
-  <script defer src="js/ui/screens/whatsnew.js?v=4a9aaeafab"></script>
+  <script defer src="js/ui/ui.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/titles.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/audio.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/keypad.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/router.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/home.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/setup.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/play.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/results.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/stats.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/settings.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/leaderboard.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/qr.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/transfer.js?v=4fa2ad236a"></script>
+  <script defer src="js/ui/screens/whatsnew.js?v=4fa2ad236a"></script>
 
-  <script defer src="js/app.js?v=4a9aaeafab"></script>
+  <script defer src="js/app.js?v=4fa2ad236a"></script>
   <!-- Added by tools/build-site.js -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f2a900" media="(prefers-color-scheme: light)">

@@ -17,49 +17,50 @@
   }
   const onOff = [{ value: true, label: 'On' }, { value: false, label: 'Off' }];
 
-  function exportProgress() {
-    MB.store.flush();
-    const url = URL.createObjectURL(MB.store.exportBlob());
-    const a = h('a', { href: url, download: 'mathbee-progress-' + MB.time.today() + '.json' });
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    MB.ui.toast('Backup downloaded.', { icon: '💾' });
-  }
-
-  function importProgress() {
-    const input = h('input', { type: 'file', accept: '.json,application/json' });
-    input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      file.text().then((text) => {
-        let obj;
-        try { obj = JSON.parse(text); } catch (e) { throw new Error('That file is not valid JSON.'); }
-        if (!obj || obj.app !== 'MathBee') throw new Error('This file is not a MathBee progress backup.');
-        const rp = obj.data && obj.data.profile ? MB.util.fmtInt(obj.data.profile.rankPoints || obj.data.profile.points || 0) : '?';
-        MB.ui.modal({
-          title: 'Restore this backup?',
-          body: h('p', null, 'Backup from ' + (obj.exportedAt ? obj.exportedAt.slice(0, 10) : 'an unknown date') + ' (' + rp + ' rank points). It replaces everything currently saved in this browser.'),
-          actions: [
-            { label: 'Cancel', kind: 'ghost' },
-            {
-              label: 'Restore', kind: 'primary',
-              onClick: () => {
-                try {
-                  MB.store.importBackup(obj);
-                  MB.adaptive.resetWindows();
-                  MB.app.applyTheme();
-                  MB.router.go('home');
-                  MB.ui.toast('Progress restored.', { icon: '✅' });
-                } catch (err) { MB.ui.toast(err.message, { icon: '⚠️', ms: 5000 }); }
-              },
-            },
-          ],
-        });
-      }).catch((err) => MB.ui.toast(err.message, { icon: '⚠️', ms: 5000 }));
+  /** Username, Online/Offline toggle, player ID and leaving the leaderboard. Hidden when no server is configured. */
+  function profileSection() {
+    if (!MB.online.configured()) return null;
+    const d = MB.store.data;
+    const input = h('input', { type: 'text', class: 'text-input', maxlength: '16', placeholder: 'No name', value: d.profile.username || '', 'aria-label': 'Username' });
+    const save = h('button', {
+      type: 'button', class: 'btn small',
+      onclick: async () => {
+        try {
+          const res = await MB.online.rename(input.value);
+          MB.ui.toast(res && res.local && res.error ? 'Saved here; the leaderboard will update when you\'re back online.' : 'Username saved.', { icon: '✏️' });
+        } catch (err) { MB.ui.toast(err.message, { icon: '⚠️', ms: 4000 }); }
+      },
+    }, 'Save');
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
+    const mode = MB.ui.segmented({
+      label: 'Online mode', value: !!d.online.enabled,
+      options: [{ value: true, label: 'Online' }, { value: false, label: 'Offline' }],
+      onChange: (on) => {
+        if (on && !d.online.joined) { MB.router.go('leaderboard'); return; }
+        MB.online.setEnabled(on);
+        MB.ui.toast(on ? 'Online: scores sync with the leaderboard.' : 'Offline: nothing is sent. The leaderboard shows the last saved copy.', { icon: on ? '🟢' : '⚪', ms: 3500 });
+      },
     });
-    input.click();
+    return h('section', { class: 'card settings' },
+      h('h3', null, 'Profile & online'),
+      row('Username', 'Shown on the leaderboard. Empty = "No name".', h('div', { class: 'join-row' }, input, save)),
+      row('Online mode', 'Offline: nothing is sent; MathBee works fully without internet.', mode),
+      row('Leaderboard', d.online.joined ? 'You are on the online leaderboard.' : 'Not joined yet.', h('button', { type: 'button', class: 'btn small', onclick: () => MB.router.go('leaderboard') }, '🏆 Open')),
+      d.online.joined ? row('Leave leaderboard', 'Removes your name and score from the server and switches to offline mode.', h('button', {
+        type: 'button', class: 'btn small',
+        onclick: () => MB.ui.modal({
+          title: 'Leave the leaderboard?',
+          body: h('p', null, 'Your name and score are removed from the online leaderboard. Your progress on this device stays. You can join again later.'),
+          actions: [{ label: 'Cancel', kind: 'ghost' }, {
+            label: 'Leave', kind: 'danger',
+            onClick: () => {
+              MB.online.leave().then(() => { MB.ui.toast('You left the leaderboard.', { icon: '👋' }); MB.router.go('settings'); })
+                .catch((err) => MB.ui.toast('Could not reach the server: ' + err.message, { icon: '⚠️', ms: 5000 }));
+            },
+          }],
+        }),
+      }, 'Leave')) : null,
+      h('p', { class: 'tiny muted' }, 'Player ID: ' + d.profile.playerId.slice(0, 8) + '…'));
   }
 
   function persistButton() {
@@ -68,8 +69,8 @@
     btn.addEventListener('click', () => {
       navigator.storage.persist().then((granted) => {
         if (granted) { btn.textContent = '✓ Protected'; btn.disabled = true; MB.ui.toast('Storage is protected.', { icon: '🛡️' }); }
-        else MB.ui.toast('The browser declined. Use Export for a safe backup.', { icon: 'ℹ️', ms: 5000 });
-      }).catch(() => MB.ui.toast('Not supported here. Use Export for a safe backup.', { icon: 'ℹ️' }));
+        else MB.ui.toast('The browser declined. Use Transfer / Load progress to keep a backup file.', { icon: 'ℹ️', ms: 5000 });
+      }).catch(() => MB.ui.toast('Not supported here. Keep a backup file instead.', { icon: 'ℹ️' }));
     });
     return btn;
   }
@@ -79,6 +80,7 @@
     render(root) {
       root.append(
         h('div', { class: 'screen-head' }, MB.ui.backButton('Home', () => MB.router.go('home')), h('h2', null, 'Settings')),
+        profileSection(),
         h('section', { class: 'card settings' },
           h('h3', null, 'Gameplay'),
           row('Auto-submit', 'Check your answer as soon as you have typed enough digits.', seg('autoSubmit', 'Auto-submit', onOff)),
@@ -98,13 +100,10 @@
             { value: 'auto', label: 'Auto' }, { value: 'reduced', label: 'Reduced' }, { value: 'full', label: 'Full' }]))),
         h('section', { class: 'card settings' },
           h('h3', null, 'Data'),
-          h('p', { class: 'tiny muted' }, 'Your progress is saved only in this browser on this device. Nothing is uploaded. Export a backup to keep it safe or to move it to another device.'),
-          row('Back up progress', 'Download a backup file of your rank, stats and settings.', h('button', {
-            type: 'button', class: 'btn small', onclick: exportProgress,
-          }, '⬇ Export')),
-          row('Restore progress', 'Load a backup file. This replaces your current progress.', h('button', {
-            type: 'button', class: 'btn small', onclick: importProgress,
-          }, '⬆ Import…')),
+          h('p', { class: 'tiny muted' }, 'Your progress is saved in this browser on this device. Back it up or move it to another device with Transfer / Load progress.'),
+          row('Transfer / Load progress', 'QR code (phone ↔ PC) or a protected backup file.', h('button', {
+            type: 'button', class: 'btn small', onclick: () => MB.router.go('transfer'),
+          }, '⇄ Open')),
           navigator.storage && navigator.storage.persist ? row('Protect saved data', 'Ask the browser not to clear MathBee\'s storage when space runs low.', persistButton()) : null,
           row('Reset all progress', 'Deletes your rank, streak, stats, personal bests and achievements on this computer.', h('button', {
             type: 'button', class: 'btn danger small',
@@ -113,7 +112,7 @@
               body: h('p', null, 'This permanently deletes your rank, streak, stats, personal bests and achievements. It cannot be undone.'),
               actions: [
                 { label: 'Cancel', kind: 'ghost' },
-                { label: 'Delete everything', kind: 'danger', onClick: () => { MB.store.reset(); MB.adaptive.resetWindows(); MB.app.applyTheme(); MB.router.go('home'); MB.ui.toast('Progress reset.', { icon: '🧹' }); } },
+                { label: 'Delete everything', kind: 'danger', onClick: () => { if (MB.store.data.online.joined) MB.online.leave().catch(() => {}); MB.store.reset(); MB.adaptive.resetWindows(); MB.app.applyTheme(); MB.router.go('home'); MB.ui.toast('Progress reset.', { icon: '🧹' }); } },
               ],
             }),
           }, 'Reset…')),
