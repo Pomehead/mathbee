@@ -67,6 +67,7 @@
       pbs: {},       // pbKey -> { v, disp, label, date }
       achievements: {}, // id -> date unlocked
       daily: {},     // 'YYYY-MM-DD' -> official Daily Challenge score
+      hive: {},      // Honeycomb: setup key -> { bestMs, medal }
     };
   }
 

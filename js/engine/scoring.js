@@ -34,6 +34,18 @@
       return 2000 + 400 * (level - 1);
     },
     levelFactor(level) { return 1 + 0.15 * (level - 1); },
+    /**
+     * Typed-answer bonus: producing the exact answer is harder than recognising it among
+     * choices, and that gap grows with difficulty. ×1.00 at level 1 → ×1.225 at level 10.
+     * Multiple-choice questions (q.choice) don't get it.
+     */
+    recallBonus(level) { return 1 + 0.025 * (level - 1); },
+    /** Base value of a question before speed, combo and golden multipliers. */
+    baseValue(q) {
+      const op = MB.operations.get(q.op);
+      return 5 * (q.T / 1000) * scoring.levelFactor(q.level) * (op && op.pointMult ? op.pointMult : 1) *
+        (q.choice ? 1 : scoring.recallBonus(q.level));
+    },
     speedMult(ms, T) { return 1 + (scoring.SPEED_MAX - 1) * clamp(1 - ms / T, 0, 1); },
     comboMult(combo) { return Math.min(scoring.COMBO_MAX, 1 + scoring.COMBO_STEP * Math.max(0, combo - 1)); },
     tier(ms, T) {
@@ -44,8 +56,7 @@
 
     /** Full breakdown for a correct answer to question q after `ms`, with the current combo count. */
     points(q, ms, combo) {
-      const op = MB.operations.get(q.op);
-      const base = 5 * (q.T / 1000) * scoring.levelFactor(q.level) * (op && op.pointMult ? op.pointMult : 1);
+      const base = scoring.baseValue(q);
       const speed = scoring.speedMult(ms, q.T);
       const comboM = scoring.comboMult(combo);
       const golden = q.golden ? scoring.GOLDEN_MULT : 1;

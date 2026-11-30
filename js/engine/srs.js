@@ -25,7 +25,7 @@
       const fast = ok && ms <= q.T;
       if (!f) {
         if (fast) return null; // nothing to learn here
-        f = all[q.factKey] = { q: q.text, a: q.answer, op: q.op, lv: q.level, box: ok ? 1 : 0, seen: 0, wrong: 0, t: 0 };
+        f = all[q.factKey] = { q: q.text, a: q.answer, op: q.op, lv: q.level, c: q.caption || undefined, box: ok ? 1 : 0, seen: 0, wrong: 0, t: 0 };
         prune();
       } else if (!ok) {
         f.box = 0;

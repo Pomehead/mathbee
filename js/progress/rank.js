@@ -62,6 +62,7 @@
   // Rohrer & Taylor 2007). Index = number of selected operations; it tops out at 4.
   const COUNT_MULT = [1, 1, 1.05, 1.10, 1.15];
   const DEFAULT_OP_BONUS = 0.05;
+  const MAX_EXTRA = 0.30; // the 5+ bonus tops out here, so the operations bonus is at most ×1.15 × 1.30 ≈ ×1.50
 
   let gradientId = 0;
   const NS = 'http://www.w3.org/2000/svg';
@@ -94,7 +95,7 @@
      * RP multiplier for a set of selected operations:
      *   1 op ×1.00 · 2 ops ×1.05 · 3 ops ×1.10 · 4 ops ×1.15 (max base)
      *   5+ ops: ×1.15 × (1 + the rpBonus of every operation beyond the four easiest).
-     *   All 8 current operations give ×1.15 × 1.22 ≈ ×1.40.
+     *   The extra is capped at +30%, so the most is ×1.15 × 1.30 ≈ ×1.50 (e.g. 8 operations: ≈ ×1.40).
      */
     opsMultiplier(ops) {
       const list = (ops || []).filter((id) => MB.operations.has(id));
@@ -106,7 +107,7 @@
           const b = MB.operations.get(id).rpBonus;
           return b === undefined ? DEFAULT_OP_BONUS : b;
         }).sort((a, b) => a - b);
-        extra = bonuses.slice(4).reduce((t, b) => t + b, 0);
+        extra = Math.min(MAX_EXTRA, bonuses.slice(4).reduce((t, b) => t + b, 0));
       }
       return { mult: base * (1 + extra), base, extra, count };
     },

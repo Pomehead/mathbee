@@ -8,6 +8,54 @@ When releasing: bump `MB.VERSION`, `MB.RELEASE_DATE` and `MB.WHATS_NEW` in `js/c
 
 ---
 
+## [1.4.0] - 2026-11-30
+
+### Added
+- **Honeycomb mode:** solve every cell of a hexagon board.
+  - **Boards:** 25, 49 or 100 cells, with difficulty and operations to choose, like Time Attack.
+  - **Medal times** come from the board's par time P (the sum of every cell's target time):
+
+    | Medal | Finish within | Score |
+    |---|---|---|
+    | 🌟 Author | 0.60 × P | ×2.5 |
+    | 🥇 Gold | 0.78 × P | ×1.7 |
+    | 🥈 Silver | 0.95 × P | ×1.4 |
+    | 🥉 Bronze | 1.15 × P | ×1.2 |
+
+    Slower than Bronze, or running out of time at 1.8 × P, scores the solved cells only.
+  - **Wrong answers** keep the cell with no answer shown: retry it, or tap or arrow over to another cell.
+  - **Medal times are shown** on setup, as markers on the timer bar, and on the results screen. Your best medal and time are saved per setup.
+  - New achievements: Golden Hive, Author!, Hive Builder.
+- **Five new operations,** each with 10 levels, captions ("Solve for x", "Larger root", "Next number"…) and bigger point multipliers:
+
+  | Operation | Point multiplier |
+  |---|---|
+  | Linear equations | ×1.3 |
+  | Quadratic equations (integer roots) | ×1.6 |
+  | Number sequences | ×1.25 |
+  | Averages | ×1.15 |
+  | Remainders | ×1.15 |
+
+- Wrong-answer feedback and the misses list read naturally for every operation, e.g. "3x + 4 = 25 → x = 7".
+
+### Changed (balance)
+- **Quick Pick and Flip Pick fixed.** At high levels you could choose between the two options just by checking the last digit, which paid up to 6–21× Time Attack in simulation.
+  - Wrong options now keep the right answer's last digit and are close in value, so you have to work the problem out.
+  - Quick Pick's time target is ×0.85 of typing (was ×0.6). Flip Pick's is equal to typing (was ×1.1).
+- **Typed-answer bonus:** typed answers earn up to +22.5% at level 10, growing with difficulty. Multiple choice doesn't get it.
+- **Simulated points per 60 s versus Time Attack:**
+
+  | Mode | Range |
+  |---|---|
+  | Quick Pick | about 0.75–0.85× |
+  | Flip Pick | about 0.75–1.0× |
+  | Honeycomb (at your usual medal) | about 0.85–1.2× |
+
+  Rank thresholds are unchanged.
+- **Operations variety bonus** is capped at ×1.50 now that there are 13 operations.
+
+---
+
 ## [1.3.0] - 2026-11-26
 
 ### Added

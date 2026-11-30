@@ -31,6 +31,9 @@
   add('total1k', '🐝', 'Busy Bee', 'Answer 1,000 questions correctly in total.', (r, d) => d.profile.correct >= 1000);
   add('total10k', '🍯', 'Honey Pot', 'Answer 10,000 questions correctly in total.', (r, d) => d.profile.correct >= 10000);
   add('polymath', '🧠', 'Polymath', 'Answer correctly in every operation.', (r, d) => MB.operations.ids().every((id) => d.opStats[id] && d.opStats[id].c > 0));
+  add('hiveGold', '🥇', 'Golden Hive', 'Win a Gold medal in Honeycomb.', (r) => r.hiveMedal === 'gold' || r.hiveMedal === 'author');
+  add('hiveAuthor', '🌟', 'Author!', 'Beat the Author time in Honeycomb.', (r) => r.hiveMedal === 'author');
+  add('hive100', '🍯', 'Hive Builder', 'Complete a 100-cell Honeycomb.', (r) => r.modeId === 'honeycomb' && r.hiveFinished && r.setup.size === 100);
   const reached = (d, name) => MB.rank.info(d.profile.rankPoints).rank.index >= MB.rank.RANKS.find((x) => x.name === name).index;
   add('rankSilver', '🥈', 'Moving Up', 'Reach Silver 1.', (r, d) => reached(d, 'Silver 1'));
   add('rankGold', '🥇', 'Golden Brain', 'Reach Gold 1.', (r, d) => reached(d, 'Gold 1'));

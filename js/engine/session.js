@@ -156,7 +156,7 @@
 
       const result = { q, ok, ms, given, timedOut, points: pts, combo: this.combo, levelChange, mastered };
       this.log.push({
-        text: q.text, answer: q.answer, given, ok, ms, op: q.op, level: q.level,
+        text: q.text, answer: q.answer, ask: q.ask || null, given, ok, ms, op: q.op, level: q.level,
         points: pts ? pts.points : 0, golden: q.golden, timedOut,
       });
       if (this.mode.onAnswer) this.mode.onAnswer(this, result);

@@ -8,6 +8,7 @@
 
   function highlights(r) {
     const out = [];
+    if (r.hiveMedal) out.push({ icon: MB.medals.get(r.hiveMedal).emoji, text: MB.medals.get(r.hiveMedal).name + ' medal' + (r.hiveNewMedal ? ': your best yet!' : '!'), cls: 'gold' });
     if (r.rankInfo && r.rankInfo.promoted) out.push({ icon: '🎖️', text: 'Promoted to ' + r.rankInfo.after.rank.name + '!', cls: 'gold' });
     if (r.isPB && !r.firstPB) out.push({ icon: '🏆', text: 'New personal best! Previous: ' + r.prevPB.disp, cls: 'gold' });
     else if (r.firstPB) out.push({ icon: '🏆', text: 'First personal best set!', cls: 'gold' });
@@ -96,6 +97,18 @@
     return el;
   }
 
+  /** Honeycomb: medal times with yours. */
+  function medalTable(r) {
+    if (!r.medalTable) return null;
+    const K = MB.hiveKit;
+    return h('section', { class: 'card medal-table' },
+      h('h3', null, 'Medal times'),
+      h('ul', null, r.medalTable.map((m) => h('li', { class: m.got ? 'got' : '' },
+        MB.medals.badge(m.id, 30), h('span', { class: 'mt-name' }, MB.medals.get(m.id).name),
+        h('span', { class: 'mt-time' }, K.fmtTime(m.ms)), h('span', { class: 'mt-mult muted tiny' }, '×' + K.MEDALS.find((x) => x.id === m.id).mult)))),
+      h('p', { class: 'tiny muted' }, r.yourMs ? 'Your time: ' + K.fmtTime(r.yourMs) : 'Board not finished: solved cells score the base only.'));
+  }
+
   function tile(label, value, sub) {
     return h('div', { class: 'tile' }, h('span', { class: 'tile-val' }, value), h('span', { class: 'tile-label' }, label), sub ? h('span', { class: 'tile-sub' }, sub) : null);
   }
@@ -134,7 +147,7 @@
       const missList = misses.length
         ? h('section', { class: 'card misses' }, h('h3', null, 'Review your misses'),
           h('ul', null, misses.slice(0, 12).map((l) => h('li', null,
-            h('span', { class: 'miss-q' }, l.text + ' = '), h('strong', { class: 'miss-a' }, String(l.answer)),
+            h('span', { class: 'miss-q' }, MB.questions.reveal(l).lead), h('strong', { class: 'miss-a' }, MB.questions.reveal(l).answer),
             h('span', { class: 'muted miss-you' }, l.timedOut ? ' (out of time)' : ' (you said ' + l.given + ')')))),
           misses.length > 12 ? h('p', { class: 'tiny muted' }, '+' + (misses.length - 12) + ' more. They\'re saved to Weak Spots.') : h('p', { class: 'tiny muted' }, 'These are saved to Weak Spots for extra practice.'))
         : null;
@@ -145,10 +158,10 @@
         mode.options && mode.options.length ? h('button', { type: 'button', class: 'btn', onclick: () => MB.router.go('setup', { modeId: params.modeId }) }, 'Change setup') : null,
         h('button', { type: 'button', class: 'btn ghost', onclick: () => MB.router.go('home') }, 'Home ', MB.ui.kbd('Esc')));
 
-      root.append(h('div', { class: 'screen-head' }, h('h2', { class: 'mode-heading' }, (mode.icon || '') + ' ' + mode.name)), hero, rankPanel(r), onlineLine(r), tiles, goal, actions, ach, missList);
+      root.append(h('div', { class: 'screen-head' }, h('h2', { class: 'mode-heading' }, (mode.icon || '') + ' ' + mode.name)), hero, rankPanel(r), onlineLine(r), medalTable(r), tiles, goal, actions, ach, missList);
 
       animate(hero.querySelector('.primary-val'), [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
-      if (r.isPB || (r.rankInfo && r.rankInfo.promoted) || (r.newAchievements && r.newAchievements.length)) setTimeout(() => MB.audio.fanfare(), 150);
+      if (r.isPB || r.hiveMedal || (r.rankInfo && r.rankInfo.promoted) || (r.newAchievements && r.newAchievements.length)) setTimeout(() => MB.audio.fanfare(), 150);
       again.focus();
     },
     onKey(e) {

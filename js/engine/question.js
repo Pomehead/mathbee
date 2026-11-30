@@ -28,11 +28,26 @@
         text: g.text,
         answer: g.answer,
         factKey: g.factKey || (opId + ':' + g.text),
+        caption: g.caption || null,
+        ask: g.caption || null, // what is asked (kept even when a mode changes the caption)
         op: opId,
         level,
         T: MB.scoring.targetMs(op, level),
       };
     },
+
+    /**
+     * How to show a problem with its answer, e.g. "7 × 8 = 56", "3x + 4 = 25 → x = 7",
+     * "x² − 7x + 12 = 0 → larger root 4". Returns { lead, answer }.
+     */
+    reveal(q) {
+      const op = MB.operations.get(q.op);
+      const answer = q.answer < 0 ? '−' + Math.abs(q.answer) : String(q.answer);
+      if (op && op.revealLabel) return { lead: q.text + ' → ' + op.revealLabel, answer };
+      if (q.ask) return { lead: q.text + ' → ' + q.ask.toLowerCase() + ' ', answer };
+      return { lead: q.text + ' = ', answer };
+    },
+    revealText(q) { const r = MB.questions.reveal(q); return r.lead + r.answer; },
 
     /** Rebuild a question from a stored weak fact. */
     fromFact(f) {
@@ -41,6 +56,8 @@
         text: f.q,
         answer: f.a,
         factKey: f.key,
+        caption: f.c || null,
+        ask: f.c || null,
         op: f.op,
         level: f.lv,
         T: MB.scoring.targetMs(op, f.lv),

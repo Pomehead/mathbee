@@ -20,38 +20,53 @@
   const kit = MB.pickKit = {
     MISS_PENALTY_MS,
 
-    /** A plausible wrong answer: the kind of near miss a hurried brain produces. */
+    /**
+     * A plausible wrong answer. For answers of 10 or more it always keeps the same last digit
+     * (and so the same parity), so checking only the last digit can't tell the options apart:
+     * you have to work out the whole number. Candidates: ±10/20/30, ±100/±1000, the tens and
+     * hundreds digits swapped, and times-table slips that keep the last digit.
+     */
     distractor(q, rng) {
       const a = q.answer;
+      const abs = Math.abs(a);
+      const last = abs % 10;
       const nums = (q.text.match(/\d+/g) || []).map(Number);
       const pool = [];
-      const add = (v, w) => { if (Number.isInteger(v) && v !== a && (a < 0 || v >= 0)) pool.push([v, w]); };
-      add(a + 10, 3); add(a - 10, 3);                         // same last digit
-      add(a + 2, 2); add(a - 2, 2);                           // same parity
-      add(a + 1, 1); add(a - 1, 1);
-      if (q.op === 'mul' && nums.length >= 2) {               // times-table slip: one row/column off
-        add(a + nums[0], 3); add(a - nums[0], 3); add(a + nums[1], 3); add(a - nums[1], 3);
+      const add = (v, w) => {
+        if (!Number.isInteger(v) || v === a || (a >= 0 && v < 0)) return;
+        if (abs >= 10 && Math.abs(v) % 10 !== last) return;
+        pool.push([v, w]);
+      };
+      add(a + 10, 3); add(a - 10, 3); add(a + 20, 2); add(a - 20, 2); add(a + 30, 1); add(a - 30, 1);
+      if (abs >= 100) {
+        add(a + 100, 3); add(a - 100, 3);
+        const s = String(abs);
+        add(Math.sign(a) * Number(s.slice(0, -3) + s[s.length - 2] + s[s.length - 3] + s[s.length - 1]), 3);
       }
-      if (Math.abs(a) >= 10) {                                // swapped last two digits
-        const s = String(Math.abs(a));
-        add(Math.sign(a) * Number(s.slice(0, -2) + s[s.length - 1] + s[s.length - 2]), 2);
-      }
-      if (Math.abs(a) >= 100) { add(a + 100, 2); add(a - 100, 2); }
+      if (abs >= 1000) { add(a + 1000, 2); add(a - 1000, 2); }
+      if (q.op === 'mul') nums.forEach((f) => { add(a + f, 3); add(a - f, 3); }); // kept only if f ends in 0
+      if (abs < 10) { add(a + 1, 2); add(a - 1, 2); add(a + 2, 1); add(a - 2, 1); }
       const total = pool.reduce((t, p) => t + p[1], 0);
       let x = rng.next() * total;
       for (const [v, w] of pool) { x -= w; if (x < 0) return v; }
-      return pool.length ? pool[0][0] : a + 1;
+      return pool.length ? pool[0][0] : a + 10;
     },
 
-    /** A different problem (same operation and level) whose answer is as close as possible. */
+    /**
+     * A different problem (same operation and level) whose answer is close and, when possible,
+     * ends in the same digit, so you must work a problem out rather than check last digits.
+     */
     rival(q, rng) {
+      const last = Math.abs(q.answer) % 10;
       let best = null;
       let bestScore = Infinity;
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 200; i++) {
         const c = MB.questions.make(q.op, q.level, rng);
         if (c.answer === q.answer || c.text === q.text) continue;
-        const score = Math.abs(c.answer - q.answer) / Math.max(1, Math.abs(q.answer));
-        if (score < bestScore) { best = c; bestScore = score; if (score <= 0.1) break; }
+        const rel = Math.abs(c.answer - q.answer) / Math.max(1, Math.abs(q.answer));
+        const same = Math.abs(c.answer) % 10 === last;
+        const score = rel + (same ? 0 : 0.5); // balance: no last-digit shortcut AND no easy estimate
+        if (score < bestScore) { best = c; bestScore = score; if (same && rel <= 0.15) break; }
       }
       return best;
     },
@@ -68,6 +83,7 @@
       labels[q.correctIndex] = correctLabel;
       labels[1 - q.correctIndex] = wrongLabel;
       q.choices = labels.map((label) => ({ label }));
+      q.choice = true; // multiple choice: no typed-answer bonus (see scoring.js)
     },
 
     /** Register a two-choice mode with Time-Attack-style rules and settings. */
@@ -117,7 +133,7 @@
     rules: 'A problem appears with two possible answers. Pick the correct one as fast as you can. The wrong option is always a near miss, and a wrong pick costs 2 seconds. Stay at 90% accuracy or above to keep your full score; below that it is scaled down, down to zero at 50% (pure guessing).',
     adaptiveTrack: 'quickPick',
     onQuestion(s, q) {
-      q.T = Math.round(q.T * 0.6); // recognising an answer is quicker than typing it
+      q.T = Math.round(q.T * 0.85); // no typing, but the near-miss options must be worked out fully
       kit.setChoices(q, s.rng, fmtNum(q.answer), fmtNum(kit.distractor(q, s.rng)));
     },
   });
@@ -131,14 +147,15 @@
     rules: 'An answer appears with two problems. Pick the one that equals it. Both problems give close results, so you have to actually work them out. A wrong pick costs 2 seconds, and below 90% accuracy your score is scaled down (zero at 50%, pure guessing).',
     adaptiveTrack: 'flipPick',
     onQuestion(s, q) {
-      const rival = kit.rival(q, s.rng);
+      const op = MB.operations.get(q.op) || {};
+      const rival = op.flip === false ? null : kit.rival(q, s.rng);
       if (!rival) { // tiny question pools: fall back to picking the answer
-        q.T = Math.round(q.T * 0.6);
+        q.T = Math.round(q.T * 0.85);
         kit.setChoices(q, s.rng, fmtNum(q.answer), fmtNum(kit.distractor(q, s.rng)));
         return;
       }
-      q.T = Math.round(q.T * 1.1); // you may need to check both problems
-      q.caption = 'Which problem equals';
+      // Par stays at the typed par: working out one problem is enough to decide.
+      q.caption = op.flipCaption || 'Which problem equals';
       q.prompt = fmtNum(q.answer);
       kit.setChoices(q, s.rng, q.text, rival.text);
     },

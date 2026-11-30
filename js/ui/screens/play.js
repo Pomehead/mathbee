@@ -40,22 +40,27 @@
     const promptCap = h('div', { class: 'prompt-cap muted', hidden: true });
     const card = h('div', { class: 'q-card' + (choiceMode ? ' choice-card' : '') }, flash, goldenBadge, promptCap, qText, choiceMode ? null : answer, feedback);
     const floaters = h('div', { class: 'floaters', 'aria-hidden': 'true' });
+    // Board modes (Honeycomb): a map of cells; tapping one switches the current problem.
+    const board = mode.board ? MB.hive.create(session, (i) => { if (MB.hiveKit.select(session, i)) showQuestion(session.current); }) : null;
     const live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
     const overlay = h('div', { class: 'overlay', hidden: true });
-    const hint = choiceMode
+    const hint = board
+      ? h('p', { class: 'play-hint muted tiny' }, 'Type answers · tap a cell or use ', MB.ui.kbd('←'), MB.ui.kbd('→'), MB.ui.kbd('↑'), MB.ui.kbd('↓'), ' / ', MB.ui.kbd('Tab'), ' to switch · ', MB.ui.kbd('Esc'), ' pause')
+      : choiceMode
       ? h('p', { class: 'play-hint muted tiny' }, 'Pick with ', MB.ui.kbd('←'), MB.ui.kbd('→'), ' or ', MB.ui.kbd('F'), MB.ui.kbd('J'), ' or tap · ', MB.ui.kbd('Esc'), ' pause')
       : h('p', { class: 'play-hint muted tiny' },
         'Type your answer', MB.store.data.settings.autoSubmit ? ' (it submits automatically)' : '', ' · ', MB.ui.kbd('Enter'), ' submit · ', MB.ui.kbd('Esc'), ' pause');
 
-    const wrap = h('div', { class: 'play' + (showScore ? '' : ' no-score') + (choiceMode ? ' choice-play' : '') },
+    const wrap = h('div', { class: 'play' + (showScore ? '' : ' no-score') + (choiceMode ? ' choice-play' : '') + (board ? ' hive-play no-combo' : '') },
       h('div', { class: 'play-top' }, pauseBtn, hud, comboEl),
       timer,
-      h('div', { class: 'stage' }, card, floaters),
+      h('div', { class: 'stage' }, board ? board.el : null, card, floaters),
       choicesEl,
       !choiceMode && MB.keypad.shouldShow() ? MB.keypad.create(input) : hint,
       live, overlay);
     root.appendChild(wrap);
     if (!mode.timer) timer.hidden = true;
+    if (board) { board.size(); board.update(); }
 
     // ---- rendering helpers ----
     function setText(node, key, val) {
@@ -85,6 +90,11 @@
       const t = mode.timer(session, now);
       timerFill.style.transform = 'scaleX(' + clamp(t.fraction, 0, 1).toFixed(4) + ')';
       setText(timerText, 'tt', t.text);
+      if (t.marks && !st.marksDrawn) {
+        st.marksDrawn = true;
+        const track = timer.querySelector('.timer-track');
+        t.marks.forEach((m) => track.appendChild(h('span', { class: 'timer-mark', style: 'left:' + (clamp(m.at, 0, 1) * 100).toFixed(2) + '%', title: m.label }, h('span', { class: 'timer-mark-icon' }, m.icon))));
+      }
       if (st.cache.warn !== t.warn) { st.cache.warn = t.warn; timer.classList.toggle('warn', !!t.warn); }
     }
     function showQuestion(q) {
@@ -104,6 +114,7 @@
       }
       goldenBadge.hidden = !q.golden;
       card.classList.toggle('golden', !!q.golden);
+      if (board) board.update();
       st.buf = '';
       ansText.className = 'ans-text';
       renderAnswer();
@@ -152,9 +163,9 @@
         const p = res.points;
         feedback.textContent = p.tier.label;
         feedback.className = 'feedback good tier-' + p.tier.id;
-        if (showScore) floater('+' + fmtInt(p.points), q.golden ? 'gold' : 'tier-' + p.tier.id);
+        if (showScore) floater('+' + fmtInt(mode.pointsFor ? mode.pointsFor(session, res) : p.points), q.golden ? 'gold' : 'tier-' + p.tier.id);
         MB.audio.correct(res.combo, q.golden);
-        const milestone = MB.scoring.COMBO_MILESTONES.indexOf(res.combo) >= 0;
+        const milestone = !board && MB.scoring.COMBO_MILESTONES.indexOf(res.combo) >= 0; // no combo in board modes
         renderCombo(res.combo, milestone);
         if (milestone) { floater('🔥 ' + res.combo + ' combo!', 'combo-pop'); MB.audio.milestone(); }
         live.textContent = 'Correct';
@@ -162,16 +173,18 @@
         flashCard('bad');
         ansText.className = 'ans-text bad';
         if (res.timedOut) ansText.textContent = '…';
-        feedback.textContent = (res.timedOut ? 'Out of time · ' : '') + q.text + ' = ' + q.answer;
+        const hide = mode.revealOnWrong === false; // e.g. Honeycomb: retry the cell, no answer shown
+        feedback.textContent = hide ? 'Not quite. Try again, or pick another cell.' : (res.timedOut ? 'Out of time · ' : '') + MB.questions.revealText(q);
         feedback.className = 'feedback bad';
         animate(answer, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 280 });
         MB.audio.wrong();
         renderCombo(0, false);
-        live.textContent = 'Not quite. ' + q.text + ' equals ' + q.answer;
+        live.textContent = hide ? 'Not quite. Try again.' : 'Not quite. ' + MB.questions.revealText(q);
       }
       if (res.levelChange > 0) floater('▲ ' + MB.operations.get(q.op).name + ' level ' + MB.adaptive.level(q.op, mode.adaptiveTrack), 'level');
       if (res.mastered) floater('🎯 Mastered!', 'level');
       renderHud();
+      if (board) board.update();
       later(next, res.ok ? ADVANCE_OK_MS : ADVANCE_BAD_MS);
     }
 
@@ -284,6 +297,8 @@
     document.addEventListener('visibilitychange', onVis);
 
     st.input = input;
+    st.board = board;
+    st.selectNext = () => { const i = MB.hiveKit.nextUnsolved(session, session.cursor); if (i >= 0 && MB.hiveKit.select(session, i)) showQuestion(session.current); };
     st.pick = pick;
     st.choiceMode = choiceMode;
     st.pause = pause;
@@ -299,6 +314,7 @@
 
     return function cleanup() {
       document.removeEventListener('visibilitychange', onVis);
+      if (board) board.destroy();
       offAnswer();
       cancelAnimationFrame(st.raf);
       st.timeouts.forEach(clearTimeout);
@@ -322,6 +338,11 @@
         return;
       }
       if (k === 'Escape') { e.preventDefault(); S.pause(); return; }
+      if (S.board && s.state === 'playing') {
+        const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k];
+        if (dir) { e.preventDefault(); if (!s.locked) S.board.move(dir); return; }
+        if (k === 'Tab') { e.preventDefault(); if (!s.locked) S.selectNext(); return; }
+      }
       if (S.choiceMode) {
         if (e.repeat) return; // holding a key must not machine-gun answers
         if (k === 'ArrowLeft' || k === 'f' || k === 'F' || k === '1') { e.preventDefault(); S.pick(0); }

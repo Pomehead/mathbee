@@ -16,7 +16,22 @@
 
       const pbLine = h('p', { class: 'pb-line' });
       const rankLine = h('p', { class: 'rank-line' });
+      const medalLine = mode.board ? h('div', { class: 'medal-preview' }) : null;
+      /** Honeycomb: approximate medal times for this setup and the best medal so far. */
+      function refreshMedals() {
+        if (!medalLine) return;
+        const K = MB.hiveKit;
+        const times = K.medalTimes(K.estimate(setup, setup.ops));
+        const rec = d.hive[MB.modeKit.pb({ mode, setup, ops: setup.ops }).key];
+        medalLine.replaceChildren(
+          h('div', { class: 'medal-row' }, times.map((m) => h('span', { class: 'medal-chip' }, MB.medals.badge(m.id, 26),
+            h('span', null, h('strong', null, m.name), ' ≈ ' + K.fmtTime(m.ms), h('span', { class: 'tiny muted' }, ' ×' + m.mult))))),
+          h('p', { class: 'tiny muted' }, rec && rec.medal
+            ? 'Your best: ' + MB.medals.get(rec.medal).name + ' medal' + (rec.bestMs ? ' · fastest ' + K.fmtTime(rec.bestMs) : '')
+            : rec && rec.bestMs ? 'Your fastest: ' + K.fmtTime(rec.bestMs) + ' (no medal yet)' : 'Exact medal times appear when the board is ready.'));
+      }
       function refreshPB() {
+        refreshMedals();
         const pb = MB.modeKit.pb({ mode, setup, ops: setup.ops });
         const rec = d.pbs[pb.key];
         pbLine.textContent = rec ? '🏆 Your best with this setup: ' + rec.disp : 'No personal best for this setup yet. Set one!';
@@ -40,6 +55,17 @@
             value: setup.duration,
             options: (mode.durations || [30, 60, 120]).map((s) => ({ value: s, label: s >= 60 && s % 60 === 0 ? s / 60 + ' min' : s + 's' })),
             onChange: (v) => { setup.duration = v; refreshPB(); },
+          })));
+      }
+
+      if (opts.indexOf('size') >= 0) {
+        sections.push(h('div', { class: 'field' },
+          h('h3', { class: 'field-label' }, 'Board'),
+          MB.ui.segmented({
+            label: 'Board size',
+            value: setup.size,
+            options: (mode.sizes || [25]).map((n) => ({ value: n, label: n + ' cells' })),
+            onChange: (v) => { setup.size = v; refreshPB(); },
           })));
       }
 
@@ -93,6 +119,7 @@
           h('div', { class: 'setup-title' }, h('span', { class: 'mode-icon big', 'aria-hidden': 'true' }, mode.icon), h('h2', null, mode.name)),
           h('p', { class: 'rules' }, mode.rules || mode.tagline || ''),
           sections,
+          medalLine,
           rankLine,
           pbLine,
           start));
