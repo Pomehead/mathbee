@@ -54,43 +54,90 @@
     return h('ul', { class: 'pb-list' }, keys.map((k) => h('li', null, h('span', null, d.pbs[k].label), h('strong', null, d.pbs[k].disp))));
   }
 
-  /** The full ladder: one card per tier with each division's threshold; the current tier is highlighted. */
-  function ladder() {
-    const ri = MB.rank.info(MB.rank.points());
-    const cards = MB.rank.TIERS.map((tier) => {
-      const ranks = MB.rank.RANKS.filter((r) => r.tier === tier);
-      const top = ranks[ranks.length - 1];
-      const reached = ri.rank.index >= ranks[0].index;
-      const current = ri.rank.tier === tier;
-      const shown = current ? ri.rank : reached ? top : ranks[0];
-      return h('div', { class: 'tier-card' + (current ? ' current' : '') + (reached ? ' reached' : ' locked') },
-        MB.rank.emblem(shown, 44),
+  /** One card per tier with each division's threshold; the current tier is highlighted. */
+  function tierCard(tier, ri, extraClass) {
+    const ranks = MB.rank.RANKS.filter((r) => r.tier === tier);
+    const top = ranks[ranks.length - 1];
+    const reached = ri.rank.index >= ranks[0].index;
+    const current = ri.rank.tier === tier;
+    const shown = current ? ri.rank : reached ? top : ranks[0];
+    return {
+      shown,
+      el: h('div', { class: 'tier-card' + (current ? ' current' : '') + (reached ? ' reached' : ' locked') + (extraClass ? ' ' + extraClass : '') },
+        h('span', { class: 'tier-emblem-slot' }, MB.rank.emblem(shown, 44)),
         h('div', { class: 'tier-text' },
           h('div', { class: 'tier-name' }, tier.name, current ? h('span', { class: 'rank-tag' }, 'You') : null),
           h('div', { class: 'tier-divs tiny' }, ranks.map((r) => h('span', {
             class: 'tier-div' + (r.index === ri.rank.index ? ' here' : r.index < ri.rank.index ? ' done' : ''),
-          }, (r.division ? r.division + ': ' : '') + fmtInt(r.min))))));
+          }, (r.division ? r.name.split(' ').pop() + ': ' : '') + fmtInt(r.min)))),
+          tier.secret ? h('div', { class: 'tiny mythical-lore' }, 'Only the most dedicated bees ever reach this rank.') : null)),
+    };
+  }
+
+  /** The Mythical Bee card (secret tier). */
+  function mythicalCard(ri) {
+    const tier = MB.rank.TIERS.find((t) => t.secret);
+    return tierCard(tier, ri, 'mythical-card').el;
+  }
+
+  /**
+   * Easter egg: tap or click the Ascendant emblem 5 times within 3 seconds to reveal the
+   * secret Mythical Bee rank. No visible hint; keyboard users can focus it and press Enter.
+   */
+  function hideEasterEgg(slot, grid, afterEl, ri) {
+    const btn = h('button', { type: 'button', class: 'egg-btn', 'aria-label': 'Ascendant emblem' });
+    while (slot.firstChild) btn.appendChild(slot.firstChild);
+    slot.appendChild(btn);
+    let taps = [];
+    btn.addEventListener('click', () => {
+      const now = Date.now();
+      taps = taps.filter((t) => now - t < 3000).concat(now);
+      MB.util.animate(btn, [{ transform: 'rotate(0)' }, { transform: 'rotate(-12deg) scale(1.08)' }, { transform: 'rotate(10deg) scale(1.08)' }, { transform: 'rotate(0)' }], { duration: 260 });
+      if (taps.length < 5 || MB.rank.revealed()) return;
+      taps = [];
+      MB.rank.reveal();
+      const card = mythicalCard(ri);
+      afterEl.after(card);
+      MB.util.animate(card, [{ opacity: 0, transform: 'scale(.6) rotate(-4deg)', filter: 'blur(6px)' }, { opacity: 1, transform: 'scale(1.04)', filter: 'blur(0)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'ease-out' });
+      MB.audio.fanfare();
+      MB.ui.toast('✨ You found the Mythical Bee…', { icon: '🐝', ms: 5000 });
     });
+  }
+
+  function ladder() {
+    const ri = MB.rank.current();
+    const revealed = MB.rank.revealed();
+    const grid = h('div', { class: 'tier-grid' });
+    let ascendantEl = null;
+    let ascendantSlot = null;
+    MB.rank.TIERS.forEach((tier) => {
+      if (tier.secret) { if (revealed) grid.appendChild(mythicalCard(ri)); return; }
+      const card = tierCard(tier, ri);
+      grid.appendChild(card.el);
+      if (tier.id === 'ascendant') { ascendantEl = card.el; ascendantSlot = card.el.querySelector('.tier-emblem-slot'); }
+    });
+    if (ascendantSlot) hideEasterEgg(ascendantSlot, grid, ascendantEl, ri);
     return h('div', null,
       h('div', { class: 'ladder-head' },
         MB.rank.emblem(ri.rank, 64),
         h('div', { class: 'rank-panel-text' },
           h('div', { class: 'rank-panel-title' }, ri.rank.name),
           h('span', { class: 'xpbar wide rank-bar', 'aria-hidden': 'true' }, h('span', { class: 'xpbar-fill rank-fill', style: { transform: 'scaleX(' + ri.fraction + ')' } })),
-          h('p', { class: 'muted tiny' }, ri.isMax ? fmtInt(ri.rp) + ' RP · top rank reached' : fmtInt(ri.rp) + ' RP · ' + fmtInt(ri.toNext) + ' to ' + ri.next.name))),
-      h('div', { class: 'tier-grid' }, cards),
+          h('p', { class: 'muted tiny' }, ri.isMax ? fmtInt(ri.rp) + ' RP · top rank reached' : fmtInt(ri.rp) + ' RP · ' + fmtInt(ri.toNext) + ' to ' + MB.rank.nextName(ri)))),
+      grid,
       h('p', { class: 'tiny muted ladder-note' },
-        'Rank points (RP) are the points you score in ranked runs: Adaptive difficulty in Time Attack, Blitz and Survival, your first Daily Challenge each day, and Weak Spots. ' +
+        'Rank points (RP) are the points you score in ranked runs: Adaptive difficulty in Time Attack, Blitz, Survival, the pick modes and Honeycomb, your first Daily Challenge each day, and Weak Spots. ' +
         'Fixed difficulties and Zen are practice. RP never go down. Thresholds are minimum RP.'));
   }
 
   function achGrid(d) {
     return h('div', { class: 'ach-grid' }, MB.achievements.list().map((a) => {
       const got = d.achievements[a.id];
-      return h('div', { class: 'ach' + (got ? ' unlocked' : ''), title: got ? 'Unlocked ' + got : 'Locked' },
-        h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, got ? a.icon : '🔒'),
-        h('span', { class: 'ach-name' }, a.name),
-        h('span', { class: 'ach-desc muted' }, a.desc));
+      const hidden = a.secret && !got;
+      return h('div', { class: 'ach' + (got ? ' unlocked' : '') + (hidden ? ' secret' : ''), title: got ? 'Unlocked ' + got : hidden ? 'Secret' : 'Locked' },
+        h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, got ? a.icon : hidden ? '❔' : '🔒'),
+        h('span', { class: 'ach-name' }, hidden ? '???' : a.name),
+        h('span', { class: 'ach-desc muted' }, hidden ? 'A secret achievement.' : a.desc));
     }));
   }
 
@@ -99,7 +146,7 @@
     render(root, params) {
       const d = MB.store.data;
       const p = d.profile;
-      const ri = MB.rank.info(MB.rank.points());
+      const ri = MB.rank.current();
       const rankCard = h('section', { class: 'card', id: 'rank-ladder' }, h('h3', null, 'Ranked ladder'), ladder());
       const unlocked = Object.keys(d.achievements).length;
       const weak = MB.srs.count();

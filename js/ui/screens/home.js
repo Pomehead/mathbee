@@ -15,8 +15,8 @@
   }
 
   function header() {
-    const ri = MB.rank.info(MB.rank.points());
-    const sub = ri.isMax ? MB.util.fmtInt(ri.rp) + ' RP · top rank' : MB.util.fmtInt(ri.toNext) + ' RP to ' + ri.next.name;
+    const ri = MB.rank.current();
+    const sub = ri.isMax ? MB.util.fmtInt(ri.rp) + ' RP · top rank' : MB.util.fmtInt(ri.toNext) + ' RP to ' + MB.rank.nextName(ri);
     return h('header', { class: 'top' },
       h('div', { class: 'brand' },
         h('img', { src: 'assets/logo-placeholder.svg', alt: '', width: 40, height: 40, class: 'logo' }),

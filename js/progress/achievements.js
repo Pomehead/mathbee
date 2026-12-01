@@ -34,12 +34,14 @@
   add('hiveGold', '🥇', 'Golden Hive', 'Win a Gold medal in Honeycomb.', (r) => r.hiveMedal === 'gold' || r.hiveMedal === 'author');
   add('hiveAuthor', '🌟', 'Author!', 'Beat the Author time in Honeycomb.', (r) => r.hiveMedal === 'author');
   add('hive100', '🍯', 'Hive Builder', 'Complete a 100-cell Honeycomb.', (r) => r.modeId === 'honeycomb' && r.hiveFinished && r.setup.size === 100);
-  const reached = (d, name) => MB.rank.info(d.profile.rankPoints).rank.index >= MB.rank.RANKS.find((x) => x.name === name).index;
+  const reached = (d, name) => MB.rank.infoFor(d.profile).rank.index >= MB.rank.byName(name).index;
   add('rankSilver', '🥈', 'Moving Up', 'Reach Silver 1.', (r, d) => reached(d, 'Silver 1'));
   add('rankGold', '🥇', 'Golden Brain', 'Reach Gold 1.', (r, d) => reached(d, 'Gold 1'));
   add('rankDiamond', '💠', 'Diamond Mind', 'Reach Diamond 1.', (r, d) => reached(d, 'Diamond 1'));
   add('rankGenius', '✺', 'Certified Genius', 'Reach Genius.', (r, d) => reached(d, 'Genius'));
-  add('rankAscendant', '♛', 'Ascended', 'Reach Ascendant, the top rank.', (r, d) => reached(d, 'Ascendant'));
+  add('rankAscendant', '♛', 'Ascended', 'Reach Ascendant I.', (r, d) => reached(d, 'Ascendant I'));
+  add('rankAscendant3', '👑', 'Summit', 'Reach Ascendant III.', (r, d) => reached(d, 'Ascendant III'));
+  A.register({ id: 'rankMythical', icon: '🐝', name: 'Mythical Bee', desc: 'Become the Mythical Bee.', secret: true, order: order++, check: (r, d) => reached(d, 'Mythical Bee') });
 
   /** Unlock any newly earned achievements; returns the list of new ones. */
   MB.checkAchievements = function (r) {

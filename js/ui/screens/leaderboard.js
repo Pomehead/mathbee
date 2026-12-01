@@ -17,7 +17,7 @@
   }
 
   function row(pos, entry, isMe, weekly) {
-    const ri = MB.rank.info(entry.rp || 0);
+    const ri = isMe ? MB.rank.current() : MB.rank.info(entry.rp || 0);
     return h('li', { class: 'lb-row' + (isMe ? ' me' : '') + (pos <= 3 ? ' top' + pos : '') },
       h('span', { class: 'lb-pos', 'aria-label': 'Position ' + pos }, !weekly && pos <= 3 ? MB.titles.badge(pos, 34) : weekly && pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : '#' + pos),
       MB.rank.emblem(ri.rank, 32),

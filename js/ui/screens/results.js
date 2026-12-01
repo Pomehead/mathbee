@@ -9,7 +9,11 @@
   function highlights(r) {
     const out = [];
     if (r.hiveMedal) out.push({ icon: MB.medals.get(r.hiveMedal).emoji, text: MB.medals.get(r.hiveMedal).name + ' medal' + (r.hiveNewMedal ? ': your best yet!' : '!'), cls: 'gold' });
-    if (r.rankInfo && r.rankInfo.promoted) out.push({ icon: '🎖️', text: 'Promoted to ' + r.rankInfo.after.rank.name + '!', cls: 'gold' });
+    if (r.rankInfo && r.rankInfo.promoted) {
+      out.push(MB.rank.isSecret(r.rankInfo.after.rank)
+        ? { icon: '🐝✨', text: 'You became the Mythical Bee!', cls: 'gold' }
+        : { icon: '🎖️', text: 'Promoted to ' + r.rankInfo.after.rank.name + '!', cls: 'gold' });
+    }
     if (r.isPB && !r.firstPB) out.push({ icon: '🏆', text: 'New personal best! Previous: ' + r.prevPB.disp, cls: 'gold' });
     else if (r.firstPB) out.push({ icon: '🏆', text: 'First personal best set!', cls: 'gold' });
     if (r.goalMet) {
@@ -42,7 +46,7 @@
   function rankPanel(r) {
     const ri = r.rankInfo;
     if (!ri) {
-      const cur = MB.rank.info(MB.rank.points());
+      const cur = MB.rank.current();
       return h('section', { class: 'card rank-panel unranked' },
         MB.rank.emblem(cur.rank, 44),
         h('div', { class: 'rank-panel-text' },
@@ -62,7 +66,7 @@
         h('span', { class: 'xpbar wide rank-bar', 'aria-hidden': 'true' }, fill),
         h('p', { class: 'muted tiny' }, a.isMax
           ? fmtInt(a.rp) + ' RP · You have reached the top rank.'
-          : fmtInt(a.into) + ' / ' + fmtInt(a.span) + ' RP · ' + fmtInt(a.toNext) + ' to ' + a.next.name)));
+          : (a.floored ? fmtInt(a.rp) + ' / ' + fmtInt(a.next.min) : fmtInt(a.into) + ' / ' + fmtInt(a.span)) + ' RP · ' + fmtInt(a.toNext) + ' to ' + MB.rank.nextName(a))));
     animate(fill, [{ transform: 'scaleX(' + startFrac + ')' }, { transform: 'scaleX(' + a.fraction + ')' }], { duration: 900, delay: 250, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     if (ri.promoted) animate(emblem, [{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 700, delay: 200, easing: 'ease-out', fill: 'backwards' });
     return panel;

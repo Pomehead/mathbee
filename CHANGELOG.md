@@ -8,6 +8,31 @@ When releasing: bump `MB.VERSION`, `MB.RELEASE_DATE` and `MB.WHATS_NEW` in `js/c
 
 ---
 
+## [1.5.0] - 2026-12-01
+
+### Changed
+- **The ranks above Diamond take much longer to reach.** Each rank after Diamond 3 needs about 1.9× the RP of the one before:
+
+  | Rank | Min RP |
+  |---|---|
+  | Savvy | 485,000 |
+  | Whiz | 920,000 |
+  | Genius | 1,740,000 |
+  | Ascendant I | 3,300,000 |
+  | Ascendant II | 6,250,000 |
+  | Ascendant III | 11,900,000 |
+
+  Iron through Diamond are unchanged.
+- **Ascendant now has three ranks** (I, II, III).
+- **Nobody is demoted.** Players who had already reached Savvy or higher keep that rank as a floor until their rank points pass it. Rank points themselves are unchanged.
+- New achievement: Summit (reach Ascendant III).
+- Legends say there's something beyond Ascendant III…
+
+### Fixed
+- The results screen sometimes showed a stray "null" under the rank card (for example in offline mode).
+
+---
+
 ## [1.4.1] - 2026-12-01
 
 ### Changed

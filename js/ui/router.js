@@ -12,6 +12,9 @@
     params: null,
     init(el) {
       root = el;
+      // Screens build their pages from optional sections; skip empty ones instead of printing "null".
+      const append = Element.prototype.append;
+      root.append = function () { append.apply(this, Array.prototype.filter.call(arguments, (n) => n !== null && n !== undefined && n !== false)); };
       document.addEventListener('keydown', (e) => {
         if (MB.ui.handleModalKey(e)) return;
         if (router.current && router.current.onKey) router.current.onKey(e);

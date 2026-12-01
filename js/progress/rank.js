@@ -1,16 +1,19 @@
 /*
- * Ranked ladder: Iron → Bronze → Silver → Gold → Platinum → Diamond (each with divisions 1-3),
- * then Savvy → Whiz → Genius → Ascendant (single ranks).
+ * Ranked ladder: Iron → Bronze → Silver → Gold → Platinum → Diamond (divisions 1-3), then
+ * Savvy → Whiz → Genius → Ascendant I-III → Mythical Bee (a secret rank, see below).
  *
- * Rank points (RP) = the points you score in ranked runs: Adaptive difficulty in Time Attack,
- * Blitz and Survival, your official Daily Challenge run, and Weak Spots. Fixed difficulties and
- * Zen are practice, so the ladder can't be farmed on easy questions. RP never go down.
+ * Rank points (RP) = the points you score in ranked runs (× the operations bonus). RP never go down.
  *
- * Thresholds were calibrated by simulating players of different skill through the real scoring
- * engine with a routine of about 3-4 ranked minutes a day (2× Time Attack 60s + Daily):
- *   average player: Gold 1 in ~10 days, Diamond 1 in ~6 weeks, Ascendant in ~10 months
- *   elite player:   Gold 1 in ~3 days,  Diamond 1 in ~2.5 weeks, Ascendant in ~5 months
- * Early steps are small for quick first wins; later steps grow ~20-25% each (goal gradient).
+ * Pacing:
+ *   Iron → Diamond was calibrated for a daily-habit routine of 3-4 ranked minutes a day.
+ *   Above Diamond 3 each rank needs about 1.9× the previous one (v1.5.0), so an elite
+ *   player playing 1 hour a day reaches Mythical Bee in about 6 months (average player: ~15).
+ *
+ * Players who were above Diamond before v1.5.0 keep the rank they had earned as a floor
+ * (profile.rankFloor, set by save migration v4); see current().
+ *
+ * Mythical Bee is secret: it stays hidden (ladder page, "RP to ???") until the player reaches
+ * it or finds the easter egg on the ladder page (tap the Ascendant emblem 5 times).
  */
 (function () {
   'use strict';
@@ -25,10 +28,11 @@
     { id: 'savvy', name: 'Savvy', c1: '#d6b8ff', c2: '#6b2fd6', ink: '#fff', divisions: 1, glyph: '✦' },
     { id: 'whiz', name: 'Whiz', c1: '#ffb3d9', c2: '#c2186b', ink: '#fff', divisions: 1, glyph: '⚡' },
     { id: 'genius', name: 'Genius', c1: '#ffc58a', c2: '#d4450c', ink: '#fff', divisions: 1, glyph: '✺' },
-    { id: 'ascendant', name: 'Ascendant', c1: '#fff6b0', c2: '#e2289f', ink: '#4a0a36', divisions: 1, glyph: '♛' },
+    { id: 'ascendant', name: 'Ascendant', c1: '#fff6b0', c2: '#e2289f', ink: '#4a0a36', divisions: 3, roman: true },
+    { id: 'mythical', name: 'Mythical Bee', c1: '#a8fff1', c2: '#7b3cff', c3: '#ff5fd2', ink: '#fff', divisions: 1, glyph: '🐝', secret: true },
   ];
 
-  // Minimum RP for each rank, in ladder order (22 ranks).
+  // Minimum RP for each rank, in ladder order (25 ranks).
   const THRESHOLDS = [
     0, 600, 2300,                // Iron 1-3
     4800, 8800, 13800,           // Bronze 1-3
@@ -36,11 +40,15 @@
     47500, 60000, 75000,         // Gold 1-3
     94000, 116000, 142000,       // Platinum 1-3
     173000, 210000, 255000,      // Diamond 1-3
-    340000,                      // Savvy
-    500000,                      // Whiz
-    750000,                      // Genius
-    1100000,                     // Ascendant
+    485000,                      // Savvy         (each rank from here ≈ 1.9× the previous)
+    920000,                      // Whiz
+    1740000,                     // Genius
+    3300000, 6250000, 11900000,  // Ascendant I-III
+    22500000,                    // Mythical Bee (secret)
   ];
+
+  // The top of the ladder before v1.5.0, used only to give existing players their rank floor.
+  const LEGACY_TOP = [['Savvy', 340000], ['Whiz', 500000], ['Genius', 750000], ['Ascendant I', 1100000]];
 
   const ROMAN = ['', 'I', 'II', 'III'];
   const RANKS = [];
@@ -51,12 +59,13 @@
         index,
         tier,
         division: tier.divisions > 1 ? d : null,
-        name: tier.divisions > 1 ? tier.name + ' ' + d : tier.name,
+        name: tier.divisions > 1 ? tier.name + ' ' + (tier.roman ? ROMAN[d] : d) : tier.name,
         min: THRESHOLDS[index],
       });
     }
   });
   if (RANKS.length !== THRESHOLDS.length) throw new Error('[MathBee] rank thresholds and ranks are out of sync');
+  const byName = (name) => RANKS.find((r) => r.name === name) || null;
 
   // Operations-variety bonus on RP (interleaving different operations builds more durable skill;
   // Rohrer & Taylor 2007). Index = number of selected operations; it tops out at 4.
@@ -70,10 +79,11 @@
   const rank = MB.rank = {
     TIERS,
     RANKS,
+    byName,
 
     points() { return MB.store.data.profile.rankPoints || 0; },
 
-    /** Everything about the rank for an RP total. */
+    /** Everything about the rank for an RP total (thresholds only, no floor). */
     info(rp) {
       let i = 0;
       while (i + 1 < RANKS.length && rp >= RANKS[i + 1].min) i++;
@@ -89,6 +99,55 @@
         fraction: next ? (rp - cur.min) / (next.min - cur.min) : 1,
         isMax: !next,
       };
+    },
+
+    /** Rank for a profile, including an earned floor from before the v1.5.0 ladder. */
+    infoFor(profile) {
+      const rp = (profile && profile.rankPoints) || 0;
+      const base = rank.info(rp);
+      const floor = profile && profile.rankFloor ? byName(profile.rankFloor) : null;
+      if (!floor || floor.index <= base.rank.index) return base;
+      const next = RANKS[floor.index + 1] || null;
+      return {
+        rank: floor,
+        next,
+        rp,
+        floored: true,
+        into: rp,
+        span: next ? next.min : 0,
+        toNext: next ? Math.max(0, next.min - rp) : 0,
+        fraction: next ? Math.min(1, rp / next.min) : 1,
+        isMax: !next,
+      };
+    },
+
+    /** This player's rank as shown everywhere (floor included). */
+    current() { return rank.infoFor(MB.store.data.profile); },
+
+    /** Rank a pre-1.5 save had earned, if it was above Diamond 3; used by save migration v4. */
+    legacyFloor(rp) {
+      let name = null;
+      for (const [n, min] of LEGACY_TOP) if (rp >= min) name = n;
+      return name;
+    },
+
+    // ---- secret rank ------------------------------------------------------------------
+    isSecret(r) { return !!(r && r.tier.secret); },
+    /** True once the player reached Mythical Bee or found the easter egg. */
+    revealed() {
+      const d = MB.store.data;
+      return !!(d.secrets && d.secrets.mythical) || rank.current().rank.tier.secret === true;
+    },
+    reveal() {
+      const d = MB.store.data;
+      d.secrets = d.secrets || {};
+      d.secrets.mythical = true;
+      MB.store.save();
+    },
+    /** Name of the next rank as the player may see it ("???" while it's still a secret). */
+    nextName(ri) {
+      if (!ri.next) return null;
+      return rank.isSecret(ri.next) && !rank.revealed() ? '???' : ri.next.name;
     },
 
     /**
@@ -121,13 +180,13 @@
       return { rp: Math.round(r.score * m.mult), mult: m.mult, count: m.count };
     },
 
-    /** Add RP to the profile. Returns before/after info and whether a promotion happened. */
+    /** Add RP to the profile. Returns before/after info (floor included) and whether a promotion happened. */
     add(amount) {
       const p = MB.store.data.profile;
       const gained = Math.max(0, Math.round(amount || 0));
-      const before = rank.info(p.rankPoints || 0);
+      const before = rank.current();
       p.rankPoints = (p.rankPoints || 0) + gained;
-      const after = rank.info(p.rankPoints);
+      const after = rank.current();
       return {
         gained,
         before,
@@ -141,21 +200,24 @@
     emblem(r, size) {
       size = size || 40;
       const id = 'rk' + (++gradientId);
+      const t = r.tier;
       const svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('width', size);
       svg.setAttribute('height', size);
-      svg.setAttribute('class', 'rank-emblem tier-' + r.tier.id);
+      svg.setAttribute('class', 'rank-emblem tier-' + t.id);
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', r.name);
-      const label = r.division ? ROMAN[r.division] : r.tier.glyph;
+      const label = r.division ? ROMAN[r.division] : t.glyph;
+      const stops = t.c3
+        ? '<stop offset="0" stop-color="' + t.c1 + '"/><stop offset=".5" stop-color="' + t.c2 + '"/><stop offset="1" stop-color="' + t.c3 + '"/>'
+        : '<stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/>';
       svg.innerHTML =
-        '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="' + r.tier.c1 + '"/><stop offset="1" stop-color="' + r.tier.c2 + '"/></linearGradient></defs>' +
-        '<polygon points="32,2 58,17 58,47 32,62 6,47 6,17" fill="url(#' + id + ')" stroke="' + r.tier.c2 + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="' + (t.c3 ? 1 : 0) + '" y2="1">' + stops + '</linearGradient></defs>' +
+        '<polygon points="32,2 58,17 58,47 32,62 6,47 6,17" fill="url(#' + id + ')" stroke="' + t.c2 + '" stroke-width="2.5" stroke-linejoin="round"/>' +
         '<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linejoin="round"/>' +
         '<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, system-ui, sans-serif" ' +
-        'font-weight="800" font-size="' + (r.division ? (r.division === 3 ? 17 : 20) : 24) + '" fill="' + r.tier.ink + '">' + label + '</text>';
+        'font-weight="800" font-size="' + (r.division ? (r.division === 3 ? 17 : 20) : t.secret ? 26 : 24) + '" fill="' + t.ink + '">' + label + '</text>';
       return svg;
     },
   };

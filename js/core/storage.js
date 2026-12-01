@@ -17,7 +17,7 @@
   const SEAL_KEY = 'mathbee.v3.seal';
   const LEGACY_KEY = 'mathbee.save';
   const SEAL_SECRET = 'MathBee save seal v1 · 5d0c4a7e91f3b26c';
-  const SCHEMA = 3;
+  const SCHEMA = 4;
   const DEBOUNCE_MS = 500;
 
   function newIdentity() {
@@ -40,6 +40,17 @@
       if (typeof s.profile.username !== 'string') s.profile.username = '';
       return s;
     },
+    // v1.5.0: the ladder above Diamond became steeper. Players who had already earned Savvy or
+    // higher keep that rank as a floor (shown until their RP passes it). RP are not changed.
+    4: (s) => {
+      s.profile = s.profile || {};
+      const rp = s.profile.rankPoints || 0;
+      const legacy = [['Savvy', 340000], ['Whiz', 500000], ['Genius', 750000], ['Ascendant I', 1100000]];
+      let floor = null;
+      for (const [name, min] of legacy) if (rp >= min) floor = name;
+      if (floor && !s.profile.rankFloor) s.profile.rankFloor = floor;
+      return s;
+    },
   };
 
   function defaults() {
@@ -52,7 +63,7 @@
       lastMode: 'timeAttack',
       setups: {},
       profile: {
-        playerId: id.playerId, playerKey: id.playerKey, username: '', flagged: null,
+        playerId: id.playerId, playerKey: id.playerKey, username: '', flagged: null, rankFloor: null,
         rankPoints: 0, sessions: 0, correct: 0, answered: 0, points: 0, bestCombo: 0, fastestMs: null, mastered: 0, goldens: 0,
       },
       online: {
@@ -69,6 +80,7 @@
       daily: {},     // 'YYYY-MM-DD' -> official Daily Challenge score
       hive: {},      // Honeycomb: setup key -> { bestMs, medal }
       pace: {},      // 'op:level' -> { ms, n } running average of correct typed answers
+      secrets: {},   // easter eggs found, e.g. { mythical: true }
     };
   }
 

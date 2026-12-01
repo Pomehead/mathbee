@@ -19,7 +19,7 @@
   function stopActive() { if (active) { try { active(); } catch (e) { /* ignore */ } active = null; } }
 
   function rankText(data) {
-    const ri = MB.rank.info((data.profile && data.profile.rankPoints) || 0);
+    const ri = MB.rank.infoFor(data.profile || {});
     return ri.rank.name + ' · ' + fmtInt(ri.rp) + ' RP';
   }
 
