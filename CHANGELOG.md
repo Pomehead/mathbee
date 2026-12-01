@@ -8,6 +8,28 @@ When releasing: bump `MB.VERSION`, `MB.RELEASE_DATE` and `MB.WHATS_NEW` in `js/c
 
 ---
 
+## [1.4.1] - 2026-12-01
+
+### Changed
+- **Realistic target times for every operation and level.** Each par is now about 0.9 s to read, plus about 0.28 s per typed digit, plus a realistic solve time. Mid and high levels were too tight before: 2-digit × 2-digit multiplication went from 14 s to 19 s, and harder quadratics now have up to 22 s. The speed bonus is easier to reach, and points follow the real effort of each operation.
+- **More points.** Base value is 4.5 points per second of par (was 5), on top of the longer pars. For the same answer speed, points per answer rise by about +25–45% on most operations. The biggest gains are where pars were too tight; easy facts and division change little.
+- **Honeycomb is easier to medal.**
+  - **Personal pace:** MathBee now remembers your average time for each operation and level. If you're slower than par, medal times stretch to your pace, up to 1.5× par.
+  - **Looser cut-offs:**
+
+    | Medal | Finish within |
+    |---|---|
+    | 🌟 Author | 0.65 × P |
+    | 🥇 Gold | 0.85 × P |
+    | 🥈 Silver | 1.00 × P |
+    | 🥉 Bronze | 1.20 × P |
+
+    The time limit is now 2.2 × P.
+  - In testing, a player 30% slower than par earned Silver; before, they'd have earned no medal.
+- **Leaderboard server:** the RP growth allowance is raised to 5,000 + 10,000 per minute, up to 300,000 per submit, to match the higher points.
+
+---
+
 ## [1.4.0] - 2026-11-30
 
 ### Added

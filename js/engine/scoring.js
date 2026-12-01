@@ -1,6 +1,6 @@
 /*
  * Scoring: points = base × speed × combo × golden
- *   base   = 5 × (target time T in seconds) × level factor
+ *   base   = 4.5 × (target time T in seconds) × level factor
  *            Worth scales with how long a question should take, so points per minute stay fair
  *            across operations, and the level factor makes harder levels earn more per minute.
  *   speed  = 1 … 3, continuous; faster than the target time T earns more (ramps as you speed up)
@@ -25,6 +25,7 @@
     COMBO_STEP: 0.1,
     GOLDEN_MULT: 2,
     GOLDEN_CHANCE: 1 / 15,
+    BASE_PER_SECOND: 4.5, // points per second of par time (v1.4.1: pars were rebalanced upward, 5 → 4.5)
     COMBO_MILESTONES: [5, 10, 25, 50, 100],
     TIERS,
 
@@ -43,7 +44,7 @@
     /** Base value of a question before speed, combo and golden multipliers. */
     baseValue(q) {
       const op = MB.operations.get(q.op);
-      return 5 * (q.T / 1000) * scoring.levelFactor(q.level) * (op && op.pointMult ? op.pointMult : 1) *
+      return scoring.BASE_PER_SECOND * (q.T / 1000) * scoring.levelFactor(q.level) * (op && op.pointMult ? op.pointMult : 1) *
         (q.choice ? 1 : scoring.recallBonus(q.level));
     },
     speedMult(ms, T) { return 1 + (scoring.SPEED_MAX - 1) * clamp(1 - ms / T, 0, 1); },

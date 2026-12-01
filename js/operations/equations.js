@@ -26,7 +26,9 @@
   }
   const nonZero = (rng, lo, hi) => { let v = 0; while (v === 0) v = rng.int(lo, hi); return v; };
 
-  const LIN_T = [0, 2500, 3000, 4000, 5000, 6000, 7500, 7000, 8500, 10500, 13000];
+  // Par times (ms) per level, from one model: ~0.9 s to read + ~0.28 s per typed digit
+  // + a realistic mental solve time for that operation and level (v1.4.1 rebalance).
+  const LIN_T = [0, 3000, 4000, 5500, 6000, 7000, 9000, 6500, 8500, 11000, 15000];
 
   ops.register({
     id: 'lin', order: 9, name: 'Linear equations', symbol: 'x=', startLevel: 1, rpBonus: 0.07, pointMult: 1.3,
@@ -60,7 +62,7 @@
     },
   });
 
-  const QUAD_T = [0, 2500, 6000, 7500, 8500, 10000, 11000, 13000, 15000, 16000, 18000];
+  const QUAD_T = [0, 3000, 8000, 9500, 11000, 12500, 13500, 16000, 18000, 18500, 22000];
 
   ops.register({
     id: 'quad', order: 10, name: 'Quadratic equations', symbol: 'ax²', startLevel: 1, rpBonus: 0.08, pointMult: 1.6,

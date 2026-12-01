@@ -16,7 +16,9 @@
     [[2, [40, 99]], [3, [10, 15]], ['b', 2, [10, 20]]],
     [[2, [60, 99]], [3, [12, 20]], [4, [2, 9]]],
     [[2, [90, 199]], [3, [15, 25]], [4, [5, 12]]]];
-  const POW_T = [0, 1800, 2200, 2600, 3200, 4000, 5000, 6000, 7000, 9000, 11000];
+  // Par times (ms) per level, from one model: ~0.9 s to read + ~0.28 s per typed digit
+  // + a realistic mental solve time for that operation and level (v1.4.1 rebalance).
+  const POW_T = [0, 2200, 2800, 3200, 3800, 5000, 6500, 8500, 10500, 13000, 16000];
 
   ops.register({
     id: 'pow', order: 5, name: 'Powers', symbol: 'x²', startLevel: 1, rpBonus: 0.05,
@@ -35,7 +37,7 @@
     [['sq', [1, 10]]], [['sq', [1, 12]]], [['sq', [1, 15]]], [['sq', [1, 20]]],
     [['sq', [10, 25]], ['cb', [1, 5]]], [['sq', [15, 30]], ['cb', [1, 10]]], [['sq', [20, 50]], ['cb', [3, 10]]],
     [['sq', [30, 70]], ['cb', [5, 15]]], [['sq', [50, 99]], ['cb', [8, 20]]], [['sq', [70, 150]], ['cb', [10, 30]]]];
-  const ROOT_T = [0, 1800, 2100, 2500, 3000, 3800, 4500, 5500, 6500, 8000, 9500];
+  const ROOT_T = [0, 2000, 2300, 2700, 3200, 4200, 5200, 6500, 8000, 9500, 11500];
 
   ops.register({
     id: 'root', order: 6, name: 'Roots', symbol: '√', startLevel: 1, rpBonus: 0.05,
@@ -65,7 +67,7 @@
 
   ops.register({
     id: 'pct', order: 7, name: 'Percentages', symbol: '%', startLevel: 1, rpBonus: 0.06,
-    targetMs: (lv) => 2500 + 700 * (lv - 1),
+    targetMs: (lv) => [0, 2600, 3200, 4000, 5000, 6000, 7200, 8800, 10500, 12000, 13500][lv],
     generate(lv, rng) {
       const cfg = PCT[lv];
       const p = cfg.p ? rng.pick(cfg.p) : rng.int(3, 99);
@@ -77,7 +79,7 @@
 
   ops.register({
     id: 'mix', order: 8, name: 'Two-step', symbol: '( )', startLevel: 1, rpBonus: 0.06,
-    targetMs: (lv) => 3500 + 800 * (lv - 1),
+    targetMs: (lv) => [0, 3200, 4000, 4500, 5500, 6500, 5500, 8000, 7500, 9500, 11000][lv],
     generate(lv, rng) {
       const i = (a, b) => rng.int(a, b);
       let a, b, c, d, text, answer;

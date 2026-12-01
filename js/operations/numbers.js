@@ -5,7 +5,9 @@
   const num = (n) => (n < 0 ? '−' + Math.abs(n) : String(n));
 
   // ---- Number sequences: show the terms, ask for the next one --------------------------
-  const SEQ_T = [0, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 9500, 11000, 12500];
+  // Par times (ms) per level, from one model: ~0.9 s to read + ~0.28 s per typed digit
+  // + a realistic mental solve time for that operation and level (v1.4.1 rebalance).
+  const SEQ_T = [0, 3000, 3800, 3800, 5000, 6000, 6000, 7000, 7500, 9000, 11000];
 
   function build(first, count, step) {
     const out = [first];
@@ -52,7 +54,7 @@
   // [how many numbers, min, max]
   const AVG = [null, [3, 1, 20], [3, 1, 50], [4, 1, 50], [4, 10, 100], [5, 10, 100],
     [3, 100, 999], [4, 100, 999], [5, 100, 999], [5, 1000, 9999], [6, 100, 999]];
-  const AVG_T = [0, 3000, 3800, 4800, 5800, 7000, 8000, 9500, 11000, 12500, 14000];
+  const AVG_T = [0, 4500, 5500, 7000, 8500, 10500, 9500, 12500, 15000, 19000, 17000];
 
   ops.register({
     id: 'avg', order: 12, name: 'Averages', symbol: 'x̄', startLevel: 1, rpBonus: 0.05, pointMult: 1.15,
@@ -83,7 +85,7 @@
   // [dividend min, max, divisor min, max]
   const MOD = [null, [10, 50, 2, 5], [20, 100, 3, 9], [100, 200, 3, 9], [100, 999, 3, 9], [100, 999, 6, 12],
     [1000, 9999, 3, 9], [100, 999, 11, 25], [1000, 9999, 11, 19], [1000, 9999, 20, 49], [1000, 9999, 50, 99]];
-  const MOD_T = [0, 2500, 3200, 4000, 5000, 6000, 7000, 8000, 9500, 11000, 12500];
+  const MOD_T = [0, 3000, 3500, 4200, 5200, 6200, 7500, 8500, 11000, 13000, 14500];
 
   ops.register({
     id: 'mod', order: 13, name: 'Remainders', symbol: 'mod', startLevel: 1, rpBonus: 0.05, pointMult: 1.15,

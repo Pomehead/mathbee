@@ -28,7 +28,8 @@
             h('span', null, h('strong', null, m.name), ' ≈ ' + K.fmtTime(m.ms), h('span', { class: 'tiny muted' }, ' ×' + m.mult))))),
           h('p', { class: 'tiny muted' }, rec && rec.medal
             ? 'Your best: ' + MB.medals.get(rec.medal).name + ' medal' + (rec.bestMs ? ' · fastest ' + K.fmtTime(rec.bestMs) : '')
-            : rec && rec.bestMs ? 'Your fastest: ' + K.fmtTime(rec.bestMs) + ' (no medal yet)' : 'Exact medal times appear when the board is ready.'));
+            : rec && rec.bestMs ? 'Your fastest: ' + K.fmtTime(rec.bestMs) + ' (no medal yet)' : 'Exact medal times appear when the board is ready.'),
+          h('p', { class: 'tiny muted' }, 'Medal times adapt to your own pace from your other games: Bronze at your normal speed, Silver at your usual pace, Gold and Author faster.'));
       }
       function refreshPB() {
         refreshMedals();

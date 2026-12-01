@@ -15,6 +15,11 @@
   'use strict';
   const ops = MB.operations;
 
+  // Par times (ms) per level, from one model: ~0.9 s to read + ~0.28 s per typed digit
+  // + a realistic mental solve time for that operation and level (v1.4.1 rebalance).
+  const ADD_T = [0, 2000, 2600, 3300, 4100, 4600, 5100, 5600, 6800, 7900, 8500];
+  const SUB_T = [0, 2100, 2800, 3600, 4500, 5100, 5600, 6200, 7600, 8800, 9500];
+
   // [aMin, aMax, bMin, bMax] per level
   const ADD = [null,
     [1, 9, 1, 9], [2, 19, 1, 9], [10, 49, 2, 19], [10, 99, 10, 49], [10, 99, 10, 99],
@@ -22,7 +27,7 @@
 
   ops.register({
     id: 'add', order: 1, name: 'Addition', symbol: '+', startLevel: 2, rpBonus: 0.03,
-    targetMs: (lv) => 1600 + 450 * (lv - 1),
+    targetMs: (lv) => ADD_T[lv],
     generate(lv, rng) {
       const r = ADD[lv];
       let a = rng.int(r[0], r[1]);
@@ -34,7 +39,7 @@
 
   ops.register({
     id: 'sub', order: 2, name: 'Subtraction', symbol: '−', startLevel: 2, rpBonus: 0.03,
-    targetMs: (lv) => 1800 + 500 * (lv - 1),
+    targetMs: (lv) => SUB_T[lv],
     generate(lv, rng) {
       const r = ADD[lv];
       const x = rng.int(r[0], r[1]);
@@ -50,7 +55,8 @@
   const MUL = [null,
     [[2, 5], [1, 10]], [[2, 10], [2, 10]], [[2, 12], [2, 12]], [[11, 19], [2, 9]], [[12, 25], [3, 12]],
     [[20, 99], [3, 9]], [[11, 30], [11, 19]], [[100, 999], [2, 9]], [[20, 60], [11, 30]], [[20, 99], [20, 99]]];
-  const MUL_T = [0, 1800, 2200, 2600, 3500, 4500, 5000, 8000, 7000, 11000, 14000];
+  const MUL_T = [0, 2400, 2600, 3000, 5000, 6000, 5800, 9700, 8500, 14000, 19000];
+  const DIV_T = [0, 2500, 2700, 3100, 4800, 6200, 6200, 10500, 8800, 15000, 20000];
 
   ops.register({
     id: 'mul', order: 3, name: 'Multiplication', symbol: '×', startLevel: 2, rpBonus: 0.04,
@@ -71,7 +77,7 @@
 
   ops.register({
     id: 'div', order: 4, name: 'Division', symbol: '÷', startLevel: 2, rpBonus: 0.04,
-    targetMs: (lv) => Math.round(MUL_T[lv] * 1.15),
+    targetMs: (lv) => DIV_T[lv],
     generate(lv, rng) {
       const r = DIV[lv];
       const d = rng.int(r[0][0], r[0][1]);

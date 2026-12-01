@@ -137,6 +137,7 @@
         this.score += pts.points;
         if (q.golden) this.goldenHits++;
         if (this.fastestMs === null || ms < this.fastestMs) this.fastestMs = ms;
+        if (MB.pace) MB.pace.record(q, ms);
       } else {
         this.wrong++;
         this.combo = 0;

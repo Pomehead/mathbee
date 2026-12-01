@@ -1,9 +1,10 @@
 /*
  * Honeycomb: fill a board of hexagon cells (25 / 49 / 100) as fast as you can.
  *
- *   Par time P = sum of every cell's typed par time + 0.3 s per cell (known before you start).
- *   Medals:  Author ≤ 0.60 P (×2.5) · Gold ≤ 0.78 P (×1.7) · Silver ≤ 0.95 P (×1.4) · Bronze ≤ 1.15 P (×1.2)
- *   The run ends at 1.8 P. Finishing slower than Bronze, or not finishing, scores the base only.
+ *   Par time P = sum over cells of (your personal pace for that operation/level, at least the par
+ *   time and at most 1.5× it; see engine/pace.js) + 0.3 s per cell. Known before you start.
+ *   Medals:  Author ≤ 0.65 P (×2.5) · Gold ≤ 0.85 P (×1.7) · Silver ≤ 1.00 P (×1.4) · Bronze ≤ 1.20 P (×1.2)
+ *   The run ends at 2.2 P. Finishing slower than Bronze, or not finishing, scores the base only.
  *   Base = value of every solved cell = question base value × CELL_FACTOR (no speed or combo
  *   multipliers: the medal is the speed reward). Wrong answers keep the cell (no reveal);
  *   the clock is the penalty.
@@ -16,12 +17,12 @@
 
   const SIZES = { 25: { cols: 5, rows: 5 }, 49: { cols: 7, rows: 7 }, 100: { cols: 10, rows: 10 } };
   const MEDALS = [
-    { id: 'author', f: 0.60, mult: 2.5 },
-    { id: 'gold', f: 0.78, mult: 1.7 },
-    { id: 'silver', f: 0.95, mult: 1.4 },
-    { id: 'bronze', f: 1.15, mult: 1.2 },
+    { id: 'author', f: 0.65, mult: 2.5 },
+    { id: 'gold', f: 0.85, mult: 1.7 },
+    { id: 'silver', f: 1.00, mult: 1.4 },
+    { id: 'bronze', f: 1.20, mult: 1.2 },
   ];
-  const LIMIT_F = 1.8;
+  const LIMIT_F = 2.2;
   const CELL_OVERHEAD_MS = 300;
   const CELL_FACTOR = 1.4;
   const BASICS = ['add', 'sub', 'mul', 'div'];
@@ -54,7 +55,7 @@
       }
       return cells;
     },
-    par(cells) { return cells.reduce((t, c) => t + c.q.T + CELL_OVERHEAD_MS, 0); },
+    par(cells) { return cells.reduce((t, c) => t + MB.pace.parFor(c.q) + CELL_OVERHEAD_MS, 0); },
     medalTimes(par) { return MEDALS.map((m) => Object.assign({ ms: Math.round(m.f * par) }, m, MB.medals.get(m.id))); },
     /** Best medal for a finish time, or null. */
     medalFor(ms, par) { return kit.medalTimes(par).find((m) => ms <= m.ms) || null; },
