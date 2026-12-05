@@ -97,7 +97,11 @@
             h('span', { class: 'mode-name' }, m.name, badge ? h('span', { class: 'badge' }, badge) : null),
             h('span', { class: 'mode-tag muted' }, m.tagline || '')),
           i < 9 ? h('span', { class: 'mode-key', 'aria-hidden': 'true' }, MB.ui.kbd(String(i + 1))) : null);
-      }));
+      }).concat(MB.elec && MB.elec.enabled() ? [h('button', { type: 'button', class: 'card mode-card elec-entry', onclick: () => MB.router.go('electrical') },
+        h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '⚡'),
+        h('span', { class: 'mode-text' },
+          h('span', { class: 'mode-name' }, 'Electrical games', h('span', { class: 'badge' }, 'Practice')),
+          h('span', { class: 'mode-tag muted' }, 'Resistor colour codes, step by step.')))] : []));
   }
 
   function footer() {

@@ -8,6 +8,15 @@ When releasing: bump `MB.VERSION`, `MB.RELEASE_DATE` and `MB.WHATS_NEW` in `js/c
 
 ---
 
+## [1.6.0] - 2026-12-05
+
+### Added
+- **Enable game modes** (Settings): optional extra practice games, separate from MathBee. Each one needs a one-time unlock code. Once it's unlocked, the switch shows or hides it on the home screen without asking for the code again.
+- The first extra pack is a **practice trainer with four games**, each with Easy, Medium and Hard levels, 20-question rounds and personal bests. It has a reference chart and works offline like the rest of MathBee.
+- Extra game modes never change your rank points, daily goal, streak or the leaderboard. Their progress is saved with the rest of your data and goes along with Transfer / Load progress.
+
+---
+
 ## [1.5.0] - 2026-12-01
 
 ### Changed

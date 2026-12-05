@@ -81,6 +81,8 @@
       hive: {},      // Honeycomb: setup key -> { bestMs, medal }
       pace: {},      // 'op:level' -> { ms, n } running average of correct typed answers
       secrets: {},   // easter eggs found, e.g. { mythical: true }
+      extras: {},    // optional game modes: { electricalUnlocked, electricalEnabled }
+      electrical: { diff: 'easy', plays: 0, bests: {}, learn: {} }, // resistor trainer (practice only)
     };
   }
 

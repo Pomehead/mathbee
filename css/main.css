@@ -315,6 +315,55 @@ p { margin: 0; }
 .tier-div.here { color: var(--text); font-weight: 800; }
 .ladder-note { margin-top: 12px; }
 
+/* ---------- electrical trainer ---------- */
+.elec-entry { border-style: dashed; }
+.elec-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: center; }
+@media (max-width: 680px) { .elec-intro { grid-template-columns: 1fr; } }
+.elec-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.elec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.elec-card { display: grid; grid-template-columns: 26px 48px 1fr; gap: 12px; align-items: center; text-align: left; cursor: pointer; padding: 16px; }
+.elec-card:hover { border-color: var(--accent); }
+.elec-step { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); font-weight: 800; font-size: .85rem; }
+.elec-best { color: var(--accent-strong); font-weight: 700; margin-top: 2px; }
+.resistor-wrap { width: 100%; max-width: 520px; margin: 0 auto; color: var(--text); }
+.resistor-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.resistor-wrap.paintable .band { cursor: pointer; }
+.elec-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.elec-title { font-weight: 800; flex: 1; }
+.elec-count, .elec-time, .elec-streak { font: 700 1rem/1 var(--num); font-variant-numeric: tabular-nums; }
+.elec-card-q { position: relative; overflow: hidden; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.elec-prompt { font-weight: 800; font-size: clamp(1.1rem, 3.5vw, 1.5rem); }
+.elec-prompt.big { font: 800 clamp(1.8rem, 7vw, 3rem)/1.1 var(--num); }
+.elec-view { width: 100%; }
+.elec-answer { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.elec-answer.choices-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.elec-choice { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 10px 14px; border-radius: 16px; border: 2px solid var(--border); background: var(--surface); font: 700 1.15rem/1.2 var(--num); cursor: pointer; }
+.elec-choice:hover { border-color: var(--accent); }
+.elec-choice .choice-key { position: absolute; top: 6px; right: 10px; font-size: .7rem; color: var(--muted); }
+.elec-choice.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--surface)); }
+.elec-choice.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, var(--surface)); }
+.elec-choice.dim { opacity: .45; }
+.swatch { display: inline-block; width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgb(0 0 0 / .25); vertical-align: middle; }
+.swatch.big { width: 26px; height: 26px; border-radius: 7px; }
+.elec-input { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 220px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); font: 700 2rem/1.2 var(--num); color: var(--accent-strong); }
+.elec-unit { font-size: 1.3rem; }
+.elec-keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 420px; }
+.elec-keypad .key { min-height: 50px; }
+.elec-keypad .key.enter { grid-column: auto; }
+.elec-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; width: 100%; max-width: 560px; }
+.pal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 12px; border: 2px solid rgb(0 0 0 / .2); background: var(--c); color: var(--ink); font-weight: 800; cursor: pointer; }
+.pal.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pal-name { font-size: .85rem; }
+.pal-hint { font: 700 .75rem/1 var(--num); opacity: .85; }
+.elec-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.elec-misses { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.elec-misses li { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; }
+.chart-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.chart-table th, .chart-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
+.chart-name { font-weight: 700; }
+.code-input { font: 800 1.6rem/1 var(--num); letter-spacing: .5em; text-align: center; max-width: 180px; }
+.code-body { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
 /* ---------- secret rank ---------- */
 .egg-btn { display: inline-grid; padding: 0; border: 0; background: none; cursor: default; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .egg-btn:focus-visible { outline: 2px dashed var(--muted); outline-offset: 2px; }

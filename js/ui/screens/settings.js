@@ -63,6 +63,46 @@
       h('p', { class: 'tiny muted' }, 'Player ID: ' + d.profile.playerId.slice(0, 8) + '…'));
   }
 
+  /** Ask for the 4-digit code once; afterwards the switch just shows or hides the games. */
+  function askCode(onDone) {
+    const input = h('input', { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', autocomplete: 'off', class: 'text-input code-input', 'aria-label': '4-digit code' });
+    const msg = h('p', { class: 'warn-text tiny', role: 'alert' });
+    const tryIt = () => {
+      if (MB.elec.unlock(input.value.trim())) { close(); MB.ui.toast('⚡ Electrical quick math unlocked! Find it at the end of the game modes.', { icon: '🔓', ms: 4500 }); MB.audio.fanfare(); return true; }
+      msg.textContent = 'Wrong code.';
+      input.value = '';
+      MB.util.animate(input, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 280 });
+      input.focus();
+      return true; // keep the dialog open
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } });
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); msg.textContent = ''; if (input.value.length === 4) tryIt(); });
+    const close = MB.ui.modal({
+      title: 'Enter unlock code',
+      body: h('div', { class: 'code-body' }, h('p', null, 'Electrical quick math needs a 4-digit code to unlock.'), input, msg),
+      actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Unlock', kind: 'primary', onClick: tryIt }],
+      onClose: () => onDone(MB.elec.unlocked()), // however it closes (Esc too), refresh the switch
+    });
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function extrasSection() {
+    const unlocked = MB.elec.unlocked();
+    let sw;
+    sw = MB.ui.segmented({
+      label: 'Electrical quick math', value: MB.elec.enabled(),
+      options: [{ value: true, label: 'On' }, { value: false, label: 'Off' }],
+      onChange: (on) => {
+        if (on && !MB.elec.unlocked()) { askCode(() => MB.router.go('settings')); return; }
+        MB.elec.setEnabled(on);
+        MB.ui.toast(on ? '⚡ Electrical games are on the home screen.' : 'Electrical games hidden.', { icon: on ? '⚡' : '🙈', ms: 2500 });
+      },
+    });
+    return h('section', { class: 'card settings' },
+      h('h3', null, 'Enable game modes'),
+      row('Electrical quick math', unlocked ? 'Resistor colour-code trainer. Practice only, separate from MathBee ranks.' : 'Extra practice games. Needs a 4-digit unlock code.', sw));
+  }
+
   function persistButton() {
     const btn = h('button', { type: 'button', class: 'btn small' }, 'Protect');
     navigator.storage.persisted().then((p) => { if (p) { btn.textContent = '✓ Protected'; btn.disabled = true; } }).catch(() => {});
@@ -91,6 +131,7 @@
             type: 'button', class: 'btn small',
             onclick: () => { MB.store.data.adaptive = {}; MB.adaptive.resetWindows(); MB.store.save(); MB.ui.toast('Adaptive levels reset.', { icon: '↺' }); },
           }, 'Reset levels'))),
+        extrasSection(),
         h('section', { class: 'card settings' },
           h('h3', null, 'Look & sound'),
           row('Sound effects', null, seg('sound', 'Sound effects', onOff, (v) => { if (v) MB.audio.correct(3); })),

@@ -4,9 +4,10 @@
  */
 (function () {
   'use strict';
-  MB.VERSION = '1.5.0';
-  MB.RELEASE_DATE = '2026-12-01';
+  MB.VERSION = '1.6.0';
+  MB.RELEASE_DATE = '2026-12-05';
   MB.WHATS_NEW = [
+    'New in Settings: "Enable game modes". Optional extra practice games, unlocked with a code. 🔒',
     'A taller ladder: Savvy, Whiz and Genius now need much more, and Ascendant has three ranks (I, II and III). If you were already high up, you keep the rank you earned.',
     'Legends say there is something beyond Ascendant III… 🐝',
     'More points: every operation now has realistic target times, so harder questions pay more and the speed bonus is easier to reach.',
